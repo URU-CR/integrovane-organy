@@ -237,10 +237,8 @@ async function act(fn){if(busy)return;busy=true;document.body.style.cursor='prog
 function newCase(){
   modal(`<h2>Nový případ</h2>
   <div class="warnbox">Neuvádějte osobní údaje stavebníka. Případ identifikuje spisová značka a záměr.</div>
-  <div class="grid2"><label class="f"><span>Spisová značka</span><input id="m_spz" type="text"></label>
-  <label class="f"><span>Číslo jednací <em>(nepovinné)</em></span><input id="m_cj" type="text"></label></div>
+  <label class="f"><span>Spisová značka</span><input id="m_spz" type="text"></label>
   <label class="f"><span>Název záměru</span><input id="m_zamer" type="text" placeholder="např. Rekonstrukce trati Kolín – Nymburk"></label>
-  <label class="f"><span>Místo <em>(obec, k. ú.)</em></span><input id="m_misto" type="text"></label>
   <div class="grid2"><label class="f"><span>Datum podání</span><input id="m_podano" type="date" value="${today()}" onchange="$('#m_lhuta').value=addDays(this.value,S.settings.lhutaVydani)"></label>
   <label class="f"><span>Lhůta pro vydání stanoviska</span><input id="m_lhuta" type="date" value="${addDays(today(),S.settings.lhutaVydani)}"></label></div>
   ${S.settings.useCoordinator?`<label class="f"><span>Koordinátor <em>(nepovinné)</em></span><select id="m_koord"><option value="">bez koordinátora – řídím sám/sama</option>${S.users.filter(u=>u.active&&u.roles.includes('koordinator')).map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>`:''}
@@ -248,7 +246,7 @@ function newCase(){
 async function createCase(){
   const v=id=>($('#'+id)||{}).value?.trim()||'';
   if(!v('m_spz')||!v('m_zamer'))return toast('Vyplňte spisovou značku a název záměru.');
-  const c=await q(sb.from('pripady').insert({spz:v('m_spz'),cj:v('m_cj'),zamer:v('m_zamer'),misto:v('m_misto'),podano:v('m_podano')||null,lhuta:v('m_lhuta')||null,
+  const c=await q(sb.from('pripady').insert({spz:v('m_spz'),zamer:v('m_zamer'),podano:v('m_podano')||null,lhuta:v('m_lhuta')||null,
     owner:me,coordinator:v('m_koord')||null}).select().single());
   await addLog(c.id,'Případ založen',`${c.spz} – ${c.zamer}`);closeModal();await reload();go('case',c.id)}
 
@@ -355,7 +353,7 @@ async function downloadDocx(cid){
   if(!window.JSZip)return toast('Knihovnu pro DOCX se nepodařilo načíst (chybí připojení?).');
   const c=getCase(cid);let b='';
   b+=P('Koordinované závazné stanovisko – podklad z příspěvků integrovaných orgánů',{b:1,sz:28,after:200});
-  b+=P(`Spisová značka: ${c.spz}${c.cj?'   Č. j.: '+c.cj:''}`);b+=P(`Záměr: ${c.zamer}${c.misto?', '+c.misto:''}`,{after:240});
+  b+=P(`Spisová značka: ${c.spz}`);b+=P(`Záměr: ${c.zamer}`,{after:240});
   b+=P('I. Výroková část',{b:1,sz:24,before:120});
   c.useky.forEach(u=>{const v=lastV(u);b+=P(`${usekName(u.code)} (${u.code})`,{b:1,before:160});
     if(!v){b+=P('[příspěvek dosud nebyl odeslán]');return}
@@ -407,7 +405,7 @@ function vCases(){
     <select style="width:auto" onchange="caseFilter=this.value;render()">${[['aktivni','Rozpracované'],['uzavrene','Uzavřené'],['vse','Všechny']].map(([k,t])=>`<option value="${k}" ${caseFilter===k?'selected':''}>${t}</option>`).join('')}</select>
     ${has('urednik')?`<button class="btn pri" onclick="newCase()">+ Nový případ</button>`:''}</div>
   <div class="card" style="padding:6px 8px">${list.length?`<table><tr><th>Sp. zn.</th><th>Záměr</th><th>Úseky</th><th>Stav</th><th>Lhůta</th></tr>
-  ${list.map(c=>`<tr class="click" onclick="go('case','${c.id}')"><td><b>${esc(c.spz)}</b></td><td>${esc(c.zamer)}<div class="small muted">${esc(c.misto)}</div></td>
+  ${list.map(c=>`<tr class="click" onclick="go('case','${c.id}')"><td><b>${esc(c.spz)}</b></td><td>${esc(c.zamer)}</td>
     <td>${c.useky.map(u=>`<span class="badge ${U_TONE[u.state]||''}" title="${esc(U_ST[u.state]||'')}">${u.code}</span>`).join(' ')||'–'}</td>
     <td><span class="badge ${CASE_TONE[c.state]}">${CASE_ST[c.state]}</span></td><td>${c.state==='uzavreno'?fd(c.closedAt):deadline(c.lhuta)}</td></tr>`).join('')}</table>`
   :`<div class="empty">Žádné případy.</div>`}</div>`}
@@ -425,9 +423,9 @@ function vCase(){
   const order=['priprava','kontrola','prispevky','sestaveni','uzavreno'],ci=order.indexOf(c.state);
   const mine=c.useky.filter(u=>u.assignee===me&&c.state!=='priprava');
   let h=`<div class="row noprint" style="margin-bottom:8px"><button class="btn sm" onclick="go('cases')">← Případy</button></div>
-  <div class="card"><div class="row"><div class="sp"><h1>${esc(c.zamer)}</h1><div class="muted">${esc(c.misto)}</div></div><span class="badge ${CASE_TONE[c.state]}">${CASE_ST[c.state]}</span></div>
+  <div class="card"><div class="row"><div class="sp"><h1>${esc(c.zamer)}</h1></div><span class="badge ${CASE_TONE[c.state]}">${CASE_ST[c.state]}</span></div>
   <div class="steps">${order.map((s,i)=>`<div class="step ${i<ci?'done':i===ci?'cur':''}">${i+1}. ${CASE_ST[s]}</div>`).join('')}</div>
-  <div class="meta"><div><span>Spisová značka</span>${esc(c.spz)}</div><div><span>Číslo jednací</span>${esc(c.cj)||'–'}</div>
+  <div class="meta"><div><span>Spisová značka</span>${esc(c.spz)}</div>
     <div><span>Podáno</span>${fd(c.podano)}</div><div><span>Lhůta pro příspěvky</span>${c.lhutaPrispevky?deadline(c.lhutaPrispevky):'po odeslání'}</div>
     <div><span>Lhůta pro vydání</span>${closed?fd(c.lhuta):deadline(c.lhuta)}</div><div><span>Úředník</span>${esc(user(c.owner).name)}</div>
     ${S.settings.useCoordinator||c.coordinator?`<div><span>Koordinátor</span>${isOwner&&!closed&&S.settings.useCoordinator?`<select onchange="act(()=>setCoord('${c.id}',this.value))"><option value="">bez koordinátora</option>${S.users.filter(u=>u.roles.includes('koordinator')).map(u=>`<option value="${u.id}" ${c.coordinator===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:esc(c.coordinator?user(c.coordinator).name:'–')}</div>`:''}
@@ -524,14 +522,14 @@ function vAudit(){
   return `<div class="row noprint" style="margin-bottom:12px"><button class="btn sm" onclick="go('case','${c.id}')">← Zpět na případ</button><span class="sp"></span>
     <button class="btn sm" onclick="exportAudit('${c.id}')">Stáhnout JSON</button><button class="btn sm pri" onclick="print()">Tisk / PDF</button></div>
   <div class="card"><h1>Auditní záznam případu</h1><p class="sub">${c.state==='uzavreno'?'Případ uzavřen '+fdt(c.closedAt):'<b>Průběžný</b> – případ není uzavřen'} · vygenerováno ${fdt(now())}</p>
-  <div class="meta"><div><span>Spisová značka</span>${esc(c.spz)}</div><div><span>Č. j.</span>${esc(c.cj)||'–'}</div><div><span>Záměr</span>${esc(c.zamer)}</div>
+  <div class="meta"><div><span>Spisová značka</span>${esc(c.spz)}</div><div><span>Záměr</span>${esc(c.zamer)}</div>
   <div><span>Úředník</span>${esc(user(c.owner).name)}</div><div><span>Koordinátor</span>${esc(c.coordinator?user(c.coordinator).name:'–')}</div><div><span>Podáno</span>${fd(c.podano)}</div></div></div>
   <div class="card"><h2>Vyjádření úseků</h2>${c.useky.map(u=>`<h3 style="font-size:15px;margin:18px 0 6px">${esc(usekName(u.code))} (${u.code}) – <span class="badge ${U_TONE[u.state]}">${U_ST[u.state]}</span>${u.acceptedAt?` <span class="small muted">přijato ${fdt(u.acceptedAt)} (${esc(user(u.acceptedBy).name)})</span>`:''}</h3>
     ${u.versions.length?u.versions.map(v=>`${versionView(v)}<div class="hash">SHA-256: ${v.hash}</div>`).join(''):'<p class="muted">Bez odeslaného příspěvku.</p>'}
     ${u.returns.length?`<p class="small"><b>Vrácení:</b> ${u.returns.map(r=>`${fdt(r.at)} ${esc(r.byName)} (verze ${r.version}): ${esc(r.reason)}`).join('; ')}</p>`:''}`).join('')}</div>
   <div class="card"><h2>Průběh</h2><table><tr><th>Čas</th><th>Uživatel</th><th>Událost</th></tr>${c.log.map(l=>`<tr><td class="small">${fdt(l.at)}</td><td class="small">${esc(l.byName)}</td><td><b>${esc(l.action)}</b>${l.detail?'<br><span class="small muted">'+esc(l.detail)+'</span>':''}</td></tr>`).join('')}</table></div>`}
 function exportAudit(cid){const c=getCase(cid);
-  const data={spz:c.spz,cj:c.cj,zamer:c.zamer,stav:CASE_ST[c.state],uzavreno:c.closedAt||null,uredník:user(c.owner).name,koordinator:c.coordinator?user(c.coordinator).name:null,
+  const data={spz:c.spz,zamer:c.zamer,stav:CASE_ST[c.state],uzavreno:c.closedAt||null,uredník:user(c.owner).name,koordinator:c.coordinator?user(c.coordinator).name:null,
     podklady:c.files.map(f=>({nazev:f.name,druh:f.kind,nahrano:f.at,nahral:user(f.by).name})),
     useky:c.useky.map(u=>({kod:u.code,nazev:usekName(u.code),stav:U_ST[u.state],prijato:u.acceptedAt||null,verze:u.versions,vraceni:u.returns})),vyzvy:c.vyzvy,prubeh:c.log};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`audit_${c.spz.replace(/[^\w.-]+/g,'_')}.json`;a.click()}
