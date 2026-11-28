@@ -596,7 +596,7 @@ async function fileText(blob,name){
   if(/\.(xml|json|txt|html?)$/i.test(name)||/^text\/|json|xml/.test(blob.type))return await blob.text();
   return ''}
 function findIds(t){t=String(t).replace(/\s+/g,' ');
-  const after=re=>{let m;while((m=re.exec(t))){const w=t.slice(m.index+m[0].length,m.index+m[0].length+60).match(/[A-Z0-9]{6,20}/g)||[];
+  const after=re=>{let m;while((m=re.exec(t))){const w=t.slice(m.index+m[0].length,m.index+m[0].length+260).match(/\b[A-Z0-9]{6,20}\b/g)||[];
     const hit=w.find(x=>/\d/.test(x)&&/[A-Z]/.test(x));if(hit)return hit}return ''};
   const dok=after(/(ID|identifikátor|identifikace)[\s_\-"]*dokumentace/gi);
   const zam=((t.match(/ID[\s_\-"]*záměru\W{0,6}(Z\s*\/\s*\d{4}\s*\/\s*\d+)/i)||t.match(/\b(Z\/\d{4}\/\d{3,})\b/)||[])[1]||'').replace(/\s/g,'');
@@ -883,7 +883,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-28T22:00';
+const BUILD='2026-11-28T22:05';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="location.reload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
