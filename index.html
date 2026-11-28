@@ -429,7 +429,7 @@ function vCase(){
     <div><span>Podáno</span>${fd(c.podano)}</div><div><span>Lhůta pro příspěvky</span>${c.lhutaPrispevky?deadline(c.lhutaPrispevky):'po odeslání'}</div>
     <div><span>Lhůta pro vydání</span>${closed?fd(c.lhuta):deadline(c.lhuta)}</div><div><span>Úředník</span>${esc(user(c.owner).name)}</div>
     ${S.settings.useCoordinator||c.coordinator?`<div><span>Koordinátor</span>${isOwner&&!closed&&S.settings.useCoordinator?`<select onchange="act(()=>setCoord('${c.id}',this.value))"><option value="">bez koordinátora</option>${S.users.filter(u=>u.roles.includes('koordinator')).map(u=>`<option value="${u.id}" ${c.coordinator===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:esc(c.coordinator?user(c.coordinator).name:'–')}</div>`:''}
-  </div></div>${nextStep(c)}`;
+  </div></div>`;
 
   // moje práce jako přispěvatel
   mine.forEach(u=>h+=workPanel(c,u));
