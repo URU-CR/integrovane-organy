@@ -124,6 +124,7 @@ table.ut td.code{font-weight:700;width:47.5px}table.ut td.r{text-align:right;whi
 .pill{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;background:#fde7d0;color:#a14a00;vertical-align:1px}
 .pill::before{content:"●";margin-right:4px;font-size:8px;vertical-align:1px}.pill.f{background:var(--accent);color:#fff}
 .badge.new{background:var(--accent);color:#fff}
+.ref{font-weight:400;color:var(--muted);margin-left:8px}.ref::before{content:"· ";}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -458,7 +459,7 @@ function vList(mine){
 function row(c,act){const o=open===c.id;
   const d=c.state==='uzavreno'?fd(c.closedAt):dl(staff()?c.lhuta:c.lhutaPrispevky);
   return `<div class="case${o?' open':''}${act?' act':''}">
-  <div class="head" onclick="toggle('${c.id}')"><span class="nm"><span class="spz">${esc(c.spz)}${pill(c)}</span><span class="zam">${esc(c.zamer)}</span></span>
+  <div class="head" onclick="toggle('${c.id}')"><span class="nm"><span class="spz">${esc(c.spz)}${staff()?'':`<span class="ref">${esc(user(c.owner).name)}</span>`}${pill(c)}</span><span class="zam">${esc(c.zamer)}</span></span>
     <span class="us">${shownU(c).map(u=>`<span class="dot ${U_TONE[u.state]||''}" title="${u.code}: ${esc(U_ST[u.state]||'')}">${u.code}</span>`).join('')}</span>
     <span class="st">${CASE_ST[c.state]}</span><span class="dl">${d}</span></div>
   ${o?`<div class="body">${panel(c)}</div>`:''}</div>`}
