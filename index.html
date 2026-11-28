@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Integrované orgány – koordinované stanovisko</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1c2330;--muted:#677084;--line:#e3e6ec;--accent:#1f5fbf;--accent-soft:#e8f0fc;
+--ok:#167a46;--ok-soft:#e5f5ec;--warn:#a85d00;--warn-soft:#fdf1e0;--bad:#b42318;--bad-soft:#fdeceb;--gray-soft:#eef0f3;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;color:var(--text);background:var(--bg);line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top .in{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:24px}
+.brand{font-weight:700;letter-spacing:-.01em}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.nav{display:flex;gap:4px}
+.nav button{border:0;background:none;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:500}
+.nav button.on{background:var(--accent-soft);color:var(--accent)}
+.nav .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--accent);color:#fff;font-size:12px;text-align:center}
+.who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.who select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.demo{background:#fff8e1;border-bottom:1px solid #f1e2b0;font-size:13px;color:#7a5a00;text-align:center;padding:5px}
+main{max-width:1120px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:16px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:#c5cbd6}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:#174f9f}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{color:var(--bad);border-color:#f0c4c0}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12.5px;font-weight:600;background:var(--gray-soft);color:var(--muted);white-space:nowrap}
+.b-blue{background:var(--accent-soft);color:var(--accent)}.b-ok{background:var(--ok-soft);color:var(--ok)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}.b-bad{background:var(--bad-soft);color:var(--bad)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:#fafbfc}
+.muted{color:var(--muted)}.small{font-size:13px}
+.task{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:#fff;margin-bottom:10px;cursor:pointer}
+.task:hover{border-color:#b9c6dc}
+.task .ic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700;flex:none}
+.task .t{font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.steps{display:flex;gap:6px;margin:16px 0 4px;flex-wrap:wrap}
+.step{flex:1;min-width:120px;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--gray-soft);color:var(--muted);font-weight:600}
+.step.done{background:var(--ok-soft);color:var(--ok)}.step.cur{background:var(--accent);color:#fff}
+.next{background:var(--accent-soft);border:1px solid #c9daf5;color:#173f7d;border-radius:var(--r);padding:12px 16px;margin-bottom:16px}
+.next b{display:block;margin-bottom:2px}
+.meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 20px;margin-top:12px}
+.meta div span{display:block;font-size:12px;color:var(--muted)}
+label.f{display:block;margin-bottom:12px}
+label.f span{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+label.f em{font-style:normal;font-weight:400;color:var(--muted)}
+input[type=text],input[type=date],input[type=number],input[type=email],select,textarea{width:100%;padding:8px 10px;border:1px solid #cfd5df;border-radius:8px;background:#fff}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #b8cff2;border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;background:#fff}
+.chip.on{border-color:var(--accent);background:var(--accent-soft)}
+.work{border:2px solid #c9daf5}
+.warnbox{background:var(--warn-soft);border-radius:8px;padding:10px 12px;color:#6d3d00;font-size:14px;margin:10px 0}
+.okbox{background:var(--ok-soft);border-radius:8px;padding:10px 12px;color:#0e5532;font-size:14px;margin:10px 0}
+.view{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:8px;font-size:14px}
+.view h4{margin:10px 0 4px;font-size:13px;color:var(--muted)}
+.view h4:first-child{margin-top:0}
+.pre{white-space:pre-wrap}
+.saved{font-size:12.5px;color:var(--muted)}
+.log li{margin-bottom:6px}
+#modal .bg{position:fixed;inset:0;background:rgba(20,26,38,.45);display:grid;place-items:center;z-index:20;padding:20px}
+#modal .box{background:#fff;border-radius:12px;max-width:560px;width:100%;padding:22px 24px;max-height:90vh;overflow:auto}
+#modal .box h2{margin-bottom:14px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1c2330;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;display:none;z-index:30}
+.hash{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;word-break:break-all;color:var(--muted)}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}.top .in{flex-wrap:wrap}}
+@media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+/* =========================================================
+   Integrované orgány – provizorní aplikace (prototyp v1)
+   Data: localStorage (stav) + IndexedDB (soubory podkladů).
+   Vrstva store* je oddělená, aby šla později nahradit Supabase.
+   ========================================================= */
+const KEY='io-app-v1', SKEY='io-app-session';
+const ROLE={urednik:'Úředník',koordinator:'Koordinátor',prispevatel:'Přispěvatel',admin:'Správce'};
+const CASE_ST={priprava:'Příprava',kontrola:'Kontrola podkladů',prispevky:'Zpracování příspěvků',sestaveni:'K sestavení',uzavreno:'Uzavřeno'};
+const CASE_TONE={priprava:'',kontrola:'b-warn',prispevky:'b-blue',sestaveni:'b-ok',uzavreno:''};
+const U_ST={nepridelen:'Čeká na přidělení',kontrola:'Ověřuje podklady',chybi:'Chybí podklady',pise:'Zpracovává se',odeslano:'Ke kontrole',vraceno:'Vráceno k dopracování',prijato:'Přijato'};
+const U_TONE={nepridelen:'b-warn',kontrola:'b-warn',chybi:'b-bad',pise:'b-blue',odeslano:'b-blue',vraceno:'b-bad',prijato:'b-ok'};
+const ZAJMY=['Nejsou dotčeny','Dotčeny – souhlas','Dotčeny – souhlas s podmínkami','Dotčeny – nesouhlas'];
+
+/* ---------- pomocné ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const today=()=>new Date().toISOString().slice(0,10);
+const now=()=>new Date().toISOString();
+const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+Number(n));return x.toISOString().slice(0,10)};
+const fd=d=>{if(!d)return '–';const x=new Date(d.length>10?d:d+'T12:00:00');return x.toLocaleDateString('cs-CZ')};
+const fdt=d=>d?new Date(d).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'–';
+const daysLeft=d=>Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5);
+const fsize=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' kB';
+function deadline(d){if(!d)return '';const n=daysLeft(d);const cls=n<0?'b-bad':n<=3?'b-warn':'';
+  const t=n<0?`po lhůtě ${-n} d`:n===0?'lhůta dnes':`zbývá ${n} d`;return `<span class="badge ${cls}">${fd(d)} · ${t}</span>`}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+
+/* ---------- úložiště: Supabase ---------- */
+const SB_URL='https://nnegcznfzfwysvbwltmd.supabase.co', SB_KEY='sb_publishable_gwsX-p9DXuL-jRh0L4oG8g_4B41vwuX';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+let S={settings:{},useky:[],users:[],cases:[]}, me=null, session=null;
+const localDraft={};               // rozepsaný text má přednost před tím, co přijde ze serveru
+function err(e){console.error(e);const m=e&&(e.message||e.error_description)||String(e);toast('Chyba: '+m);throw e}
+async function q(p){const r=await p;if(r.error)err(r.error);return r.data}
+async function reload(){
+  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg]=await Promise.all([
+    q(sb.from('ucty').select('*').order('name')),q(sb.from('useky').select('*').order('poradi').order('code')),
+    q(sb.from('nastaveni').select('*').maybeSingle()),q(sb.from('pripady').select('*').order('created_at',{ascending:false})),
+    q(sb.from('pripad_useky').select('*')),q(sb.from('verze').select('*').order('no')),q(sb.from('vraceni').select('*').order('at')),
+    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id'))]);
+  const meRow=ucty.find(u=>u.auth_id===session.user.id);me=meRow&&meRow.active?meRow.id:null;
+  const ord=Object.fromEntries(useky.map((u,i)=>[u.code,i]));
+  S={settings:{useCoordinator:!!nast?.use_coordinator,lhutaPrispevatel:nast?.lhuta_prispevatel??15,lhutaVydani:nast?.lhuta_vydani??30},
+    useky:useky.map(u=>({code:u.code,name:u.name,lead:u.lead,poradi:u.poradi})),
+    users:ucty.map(u=>({id:u.id,name:u.name,email:u.email,roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id})),
+    cases:pr.map(p=>({id:p.id,spz:p.spz,cj:p.cj,zamer:p.zamer,misto:p.misto,podano:p.podano,lhuta:p.lhuta,lhutaPrispevky:p.lhuta_prispevky,
+      sentAt:p.sent_at,owner:p.owner,coordinator:p.coordinator,state:p.stav,vsemDO:p.vsem_do,createdAt:p.created_at,closedAt:p.closed_at,
+      files:so.filter(f=>f.pripad_id===p.id).map(f=>({id:f.id,name:f.name,size:f.size,type:f.type,kind:f.kind,path:f.path,at:f.at,by:f.by,deleted:f.deleted_at})),
+      vyzvy:vy.filter(v=>v.pripad_id===p.id).map(v=>({id:v.id,datum:v.datum,termin:v.termin,useky:v.useky,doplnenoAt:v.doplneno_at})),
+      log:lg.filter(l=>l.pripad_id===p.id).map(l=>({at:l.at,by:l.by,byName:l.by_name,action:l.action,detail:l.detail})),
+      useky:pu.filter(u=>u.pripad_id===p.id).sort((a,b)=>(ord[a.code]??99)-(ord[b.code]??99)).map(u=>({code:u.code,lead:u.lead,assignee:u.assignee,state:u.stav,
+        podklady:u.podklady,chybi:u.chybi,draft:localDraft[p.id+u.code]||u.draft,draftAt:u.draft_at,acceptedAt:u.accepted_at,acceptedBy:u.accepted_by,
+        versions:ve.filter(v=>v.pripad_id===p.id&&v.code===u.code).map(v=>({no:v.no,at:v.at,by:v.by,byName:v.by_name,email:v.email,kval:v.kval,content:v.content,hash:v.hash})),
+        returns:vr.filter(r=>r.pripad_id===p.id&&r.code===u.code).map(r=>({at:r.at,by:r.by,byName:r.by_name,reason:r.reason,version:r.version}))}))}))};
+}
+let deferRender=false;
+function render(){ // nepřekreslovat pod rukama, když uživatel právě píše
+  const a=document.activeElement;if(a&&$('#app').contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&['text','date','number','email'].includes(a.type)))&&!render.force){deferRender=true;return}
+  render.force=false;renderNow()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(deferRender){deferRender=false;render()}},0));
+async function refresh(){await reload();render.force=true;render()}
+let rtT;
+function subscribe(){sb.channel('zmeny').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(rtT);rtT=setTimeout(async()=>{await reload();render()},400)}).subscribe()}
+async function addLog(cid,action,detail=''){await q(sb.from('log').insert({pripad_id:cid,action,detail}))}
+const safeName=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,'_').slice(-120);
+
+/* ---------- přihlášení ---------- */
+function vLogin(msg=''){
+  $('#app').innerHTML=`<div style="max-width:400px;margin:10vh auto;padding:0 20px">
+  <div class="card" style="padding:28px">
+    <div class="brand" style="font-size:20px;margin-bottom:18px">Integrované orgány<small>koordinované stanovisko</small></div>
+    ${msg?`<div class="warnbox">${msg}</div>`:''}
+    <label class="f"><span>E-mail</span><input id="l_email" type="email" autocomplete="username"></label>
+    <label class="f"><span>Heslo</span><input id="l_pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></label>
+    <button class="btn pri" style="width:100%" onclick="login()">Přihlásit</button>
+    <p class="small muted" style="margin:16px 0 0">Poprvé? Zadejte svůj pracovní e-mail, zvolte si heslo (min. 8 znaků) a klikněte na
+    <a href="#" onclick="signup();return false">Nastavit heslo</a>. Funguje jen pro e-maily, které zadal správce aplikace.</p>
+  </div></div>`}
+const creds=()=>({email:$('#l_email').value.trim().toLowerCase(),password:$('#l_pass').value});
+async function login(){const c=creds();if(!c.email||!c.password)return toast('Vyplňte e-mail a heslo.');
+  const {error}=await sb.auth.signInWithPassword(c);if(error)return vLogin(error.message.includes('Invalid login')?'Nesprávný e-mail nebo heslo.':esc(error.message))}
+async function signup(){const c=creds();if(!c.email||c.password.length<8)return toast('Zadejte e-mail a heslo alespoň o 8 znacích.');
+  const {data,error}=await sb.auth.signUp(c);
+  if(error)return vLogin(/saving new user|UCET_NEPOVOLEN/i.test(error.message)?'Tento e-mail není v aplikaci povolen. Obraťte se na správce.':/already registered/i.test(error.message)?'Účet už má heslo nastavené – použijte Přihlásit.':esc(error.message));
+  if(!data.session)vLogin('Účet je vytvořen, ale je potřeba potvrdit e-mail (zkontrolujte poštu). Správce může potvrzování e-mailem vypnout.')}
+async function logout(){await sb.auth.signOut()}
+async function boot(){
+  sb.auth.onAuthStateChange(async(ev,s)=>{
+    if(ev==='TOKEN_REFRESHED'){session=s;return}
+    session=s;if(!s){me=null;return vLogin()}
+    if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'){
+      setTimeout(async()=>{try{await reload()}catch(e){return}
+        if(!me)return vLogin('Váš účet není aktivní. Obraťte se na správce aplikace.');
+        if(!boot.sub){subscribe();boot.sub=1}render.force=true;render()},0)}
+  });
+}
+
+/* ---------- doména ---------- */
+const user=id=>S.users.find(u=>u.id===id)||{name:'?',roles:[],useky:[]};
+const ME=()=>user(me);
+const has=r=>ME().roles.includes(r);
+const usekName=c=>(S.useky.find(u=>u.code===c)||{name:c}).name;
+const getCase=id=>S.cases.find(c=>c.id===id);
+const getU=(c,code)=>c.useky.find(u=>u.code===code);
+const mgr=c=>c.coordinator||c.owner;           // kdo řídí případ: koordinátor, jinak úředník
+const lastV=u=>u.versions&&u.versions.length?u.versions[u.versions.length-1]:null;
+function candidates(code){return S.users.filter(u=>u.active&&u.roles.includes('prispevatel')&&u.useky.includes(code))}
+function visibleCases(){return S.cases.filter(c=>has('urednik')||has('koordinator')||has('admin')||c.useky.some(u=>u.assignee===me||u.lead===me))}
+const usekLead=code=>(S.useky.find(u=>u.code===code)||{}).lead||null;
+const assigner=(c,u)=>u.lead||mgr(c);        // kdo v úseku přiděluje: přednastavená osoba, jinak řídící případu
+function assignable(u){const k=candidates(u.code);if(u.lead&&!k.some(x=>x.id===u.lead))k.unshift(user(u.lead));return k}
+
+/* Úkoly pro uživatele – srdce aplikace */
+function tasksFor(id){
+  const T=[];
+  for(const c of S.cases){ if(c.state==='uzavreno')continue;
+    const title=c.zamer||c.spz;
+    if(c.owner===id&&c.state==='priprava')T.push({c,ic:'P',t:'Nahrát podklady a předat DO',d:c.lhuta});
+    c.useky.filter(u=>u.state==='nepridelen'&&assigner(c,u)===id).forEach(u=>T.push({c,ic:u.code,t:`Přidělit zpracovatele – ${usekName(u.code)}`,d:c.lhutaPrispevky}));
+    if(mgr(c)===id){
+      c.useky.filter(u=>u.state==='odeslano').forEach(u=>T.push({c,ic:u.code,t:`Zkontrolovat příspěvek – ${usekName(u.code)}`,d:c.lhuta}));
+    }
+    if(c.owner===id&&c.useky.some(u=>u.state==='chybi'))T.push({c,ic:'!',t:'Zajistit doplnění podkladů (výzva ve VITĚ)',d:c.lhuta});
+    if(c.owner===id&&c.state==='sestaveni')T.push({c,ic:'✓',t:'Stáhnout stanovisko a uzavřít případ',d:c.lhuta});
+    c.useky.filter(u=>u.assignee===id).forEach(u=>{
+      if(u.state==='kontrola')T.push({c,ic:u.code,t:`Ověřit úplnost podkladů – ${usekName(u.code)}`+(u.podklady==='doplneno'?' (podklady doplněny)':''),d:c.lhutaPrispevky});
+      if(u.state==='pise')T.push({c,ic:u.code,t:`Zpracovat příspěvek – ${usekName(u.code)}`,d:c.lhutaPrispevky});
+      if(u.state==='vraceno')T.push({c,ic:u.code,t:`Dopracovat vrácený příspěvek – ${usekName(u.code)}`,d:c.lhutaPrispevky});
+    });
+    T.forEach(t=>t.title=t.title||title);
+  }
+  return T.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
+}
+
+/* ---------- akce ---------- */
+let view={name:'tasks'}; const ui={open:{}};
+function go(name,id){view={name,id};render.force=true;render();scrollTo(0,0)}
+let busy=false;
+async function act(fn){if(busy)return;busy=true;document.body.style.cursor='progress';try{await fn()}catch(e){console.error(e)}finally{busy=false;document.body.style.cursor=''}}
+
+function newCase(){
+  modal(`<h2>Nový případ</h2>
+  <div class="warnbox">Neuvádějte osobní údaje stavebníka. Případ identifikuje spisová značka a záměr.</div>
+  <div class="grid2"><label class="f"><span>Spisová značka</span><input id="m_spz" type="text"></label>
+  <label class="f"><span>Číslo jednací <em>(nepovinné)</em></span><input id="m_cj" type="text"></label></div>
+  <label class="f"><span>Název záměru</span><input id="m_zamer" type="text" placeholder="např. Rekonstrukce trati Kolín – Nymburk"></label>
+  <label class="f"><span>Místo <em>(obec, k. ú.)</em></span><input id="m_misto" type="text"></label>
+  <div class="grid2"><label class="f"><span>Datum podání</span><input id="m_podano" type="date" value="${today()}" onchange="$('#m_lhuta').value=addDays(this.value,S.settings.lhutaVydani)"></label>
+  <label class="f"><span>Lhůta pro vydání stanoviska</span><input id="m_lhuta" type="date" value="${addDays(today(),S.settings.lhutaVydani)}"></label></div>
+  ${S.settings.useCoordinator?`<label class="f"><span>Koordinátor <em>(nepovinné)</em></span><select id="m_koord"><option value="">bez koordinátora – řídím sám/sama</option>${S.users.filter(u=>u.active&&u.roles.includes('koordinator')).map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>`:''}
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(createCase)">Založit</button></div>`)}
+async function createCase(){
+  const v=id=>($('#'+id)||{}).value?.trim()||'';
+  if(!v('m_spz')||!v('m_zamer'))return toast('Vyplňte spisovou značku a název záměru.');
+  const c=await q(sb.from('pripady').insert({spz:v('m_spz'),cj:v('m_cj'),zamer:v('m_zamer'),misto:v('m_misto'),podano:v('m_podano')||null,lhuta:v('m_lhuta')||null,
+    owner:me,coordinator:v('m_koord')||null}).select().single());
+  await addLog(c.id,'Případ založen',`${c.spz} – ${c.zamer}`);closeModal();await reload();go('case',c.id)}
+
+async function uploadFiles(cid,list){list=[...list];if(!list.length)return;
+  const c=getCase(cid);const kind=c.state==='priprava'?'Podání':'Doplnění';toast('Nahrávám '+list.length+' soubor(ů)…');
+  for(const f of list){const id=crypto.randomUUID();const path=`${cid}/${id}-${safeName(f.name)}`;
+    await q(sb.storage.from('podklady').upload(path,f,{contentType:f.type||'application/octet-stream'}));
+    await q(sb.from('soubory').insert({id,pripad_id:cid,name:f.name,size:f.size,type:f.type,kind,path,by:me}))}
+  await addLog(cid,`Nahrány podklady (${kind.toLowerCase()})`,list.map(f=>f.name).join(', '));await refresh();toast('Podklady nahrány.')}
+async function downloadFile(fid,name){const f=S.cases.flatMap(c=>c.files).find(x=>x.id===fid);if(!f||f.deleted)return toast('Soubor už není k dispozici.');
+  const b=await q(sb.storage.from('podklady').download(f.path));
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function removeFile(cid,fid){const f=getCase(cid).files.find(x=>x.id===fid);
+  await q(sb.storage.from('podklady').remove([f.path]));await q(sb.from('soubory').delete().eq('id',fid));await addLog(cid,'Odebrán podklad',f.name);await refresh()}
+
+async function toggleUsek(cid,code){const c=getCase(cid);
+  if(getU(c,code))await q(sb.from('pripad_useky').delete().eq('pripad_id',cid).eq('code',code));
+  else await q(sb.from('pripad_useky').insert({pripad_id:cid,code}));await refresh()}
+async function setVsem(cid,on){await q(sb.from('pripady').update({vsem_do:on}).eq('id',cid));await refresh()}
+async function setCoord(cid,v){await q(sb.from('pripady').update({coordinator:v||null}).eq('id',cid));await addLog(cid,'Změna koordinátora',v?user(v).name:'bez koordinátora');await refresh()}
+async function sendCase(cid){const c=getCase(cid);
+  if(!c.files.length)return toast('Nejprve nahrajte podklady (žádost a přílohy).');
+  const vsem=c.vsemDO!==false;
+  if(vsem){const miss=S.useky.filter(x=>!getU(c,x.code)).map(x=>({pripad_id:cid,code:x.code}));if(miss.length)await q(sb.from('pripad_useky').insert(miss))}
+  const codes=vsem?S.useky.map(x=>x.code):c.useky.map(u=>u.code);
+  if(!codes.length)return toast('Vyberte alespoň jeden úsek.');
+  const parts=[];
+  for(const code of codes){const lead=usekLead(code);let assignee=null;
+    if(!lead){const k=candidates(code);if(k.length===1)assignee=k[0].id}
+    await q(sb.from('pripad_useky').update({lead,assignee,stav:assignee?'kontrola':'nepridelen'}).eq('pripad_id',cid).eq('code',code));
+    parts.push(code+(assignee?' → '+user(assignee).name:lead?' → přidělí '+user(lead).name:' (přidělí řídící případu)'))}
+  await q(sb.from('pripady').update({stav:'kontrola',sent_at:today(),lhuta_prispevky:addDays(today(),S.settings.lhutaPrispevatel)}).eq('id',cid));
+  await addLog(cid,vsem?'Předáno všem dotčeným orgánům':'Předáno vybraným dotčeným orgánům',parts.join('; '));
+  await reload();toast(`Případ ${c.spz} předán ${codes.length} úsekům.`);go('cases')}
+async function assign(cid,code,uidv){if(!uidv)return;const u=getU(getCase(cid),code);
+  await q(sb.from('pripad_useky').update({assignee:uidv,stav:u.state==='nepridelen'?'kontrola':u.state}).eq('pripad_id',cid).eq('code',code));
+  await addLog(cid,`Úsek ${code} přidělen`,user(uidv).name);await refresh()}
+
+async function podkladyOk(cid,code){await addLog(cid,`${code}: podklady úplné`);
+  await q(sb.from('pripad_useky').update({podklady:'ok',stav:'pise'}).eq('pripad_id',cid).eq('code',code));await refresh()}
+function podkladyChybi(cid,code){modal(`<h2>Chybí podklady – ${esc(usekName(code))}</h2>
+  <label class="f"><span>Co je potřeba doplnit</span><textarea id="m_chybi" placeholder="Konkrétně popište chybějící podklady – text převezme úředník do výzvy."></textarea></label>
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>podkladyChybiOk('${cid}','${code}'))">Požádat o doplnění</button></div>`)}
+async function podkladyChybiOk(cid,code){const t=$('#m_chybi').value.trim();if(!t)return toast('Popište, co chybí.');
+  await addLog(cid,`${code}: požadavek na doplnění podkladů`,t);
+  await q(sb.from('pripad_useky').update({podklady:'chybi',chybi:t,stav:'chybi'}).eq('pripad_id',cid).eq('code',code));closeModal();await refresh()}
+async function recordVyzva(cid){const c=getCase(cid);const d=$('#v_datum').value,t=$('#v_termin').value;
+  if(!d||!t)return toast('Vyplňte datum výzvy i termín doplnění.');
+  await q(sb.from('vyzvy').insert({pripad_id:cid,datum:d,termin:t,useky:c.useky.filter(u=>u.state==='chybi').map(u=>u.code)}));
+  await addLog(cid,'Zaznamenána výzva k doplnění',`výzva ${fd(d)}, termín ${fd(t)}`);await refresh()}
+async function doplneno(cid){const c=getCase(cid);const ch=c.useky.filter(u=>u.state==='chybi');
+  const v=c.vyzvy[c.vyzvy.length-1];if(v&&!v.doplnenoAt)await q(sb.from('vyzvy').update({doplneno_at:today()}).eq('id',v.id));
+  await addLog(cid,'Podklady doplněny','Úseky k novému ověření: '+ch.map(u=>u.code).join(', '));
+  for(const u of ch)await q(sb.from('pripad_useky').update({stav:'kontrola',podklady:'doplneno'}).eq('pripad_id',cid).eq('code',u.code));await refresh()}
+
+let saveT={};
+function draft(cid,code,field,val){const u=getU(getCase(cid),code);u.draft={...u.draft,[field]:val};localDraft[cid+code]=u.draft;
+  clearTimeout(saveT[code]);const s=$('#saved_'+code);if(s)s.textContent='Ukládám…';
+  saveT[code]=setTimeout(()=>saveDraft(cid,code),700)}
+async function saveDraft(cid,code){const d=localDraft[cid+code];if(!d)return;
+  const {error}=await sb.from('pripad_useky').update({draft:d,draft_at:now()}).eq('pripad_id',cid).eq('code',code);
+  const s=$('#saved_'+code);if(s)s.textContent=error?'Uložení selhalo – zkuste to znovu':'Uloženo '+new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}
+async function setZajmy(cid,code,val){draft(cid,code,'zajmy',val);clearTimeout(saveT[code]);await saveDraft(cid,code);render.force=true;render()}
+function submitU(cid,code){const c=getCase(cid),u=getU(c,code),d=u.draft,m=ME();
+  if(!d.zajmy)return toast('Zvolte, zda a jak jsou dotčeny veřejné zájmy.');
+  if(d.zajmy==='Dotčeny – souhlas s podmínkami'&&!(d.podminky||'').trim())return toast('Uveďte podmínky.');
+  if(d.zajmy!=='Nejsou dotčeny'&&!(d.oduvodneni||'').trim())return toast('Doplňte odůvodnění.');
+  if(!m.kval)return modal(`<h2>Chybí údaj o kvalifikaci</h2><p>Příspěvek nelze odeslat, protože u vašeho účtu není vyplněna odborná kvalifikace. Ta je součástí auditního záznamu. Požádejte správce aplikace o doplnění.</p><div class="row"><span class="sp"></span><button class="btn pri" onclick="closeModal()">Rozumím</button></div>`);
+  modal(`<h2>Odeslat příspěvek – ${esc(usekName(code))}</h2>
+  <p>Příspěvek bude odeslán ke kontrole a zapsán do auditního záznamu případu spolu s vaším jménem a kvalifikací:</p>
+  <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
+  <p class="small muted">Odesláním potvrzujete, že jste příspěvek zpracoval(a) osobně a že kvalifikace uvedená výše je aktuální.</p>
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>submitOk('${cid}','${code}'))">Potvrdit a odeslat</button></div>`)}
+async function submitOk(cid,code){const u=getU(getCase(cid),code);clearTimeout(saveT[code]);await saveDraft(cid,code);
+  const d=u.draft,content={zajmy:d.zajmy,podminky:(d.podminky||'').trim(),oduvodneni:(d.oduvodneni||'').trim()};
+  await q(sb.from('verze').insert({pripad_id:cid,code,content}));   // jméno, kvalifikaci, čas, číslo verze a otisk doplní databáze
+  delete localDraft[cid+code];closeModal();await refresh();toast('Příspěvek odeslán.')}
+async function acceptU(cid,code){const u=getU(getCase(cid),code);await addLog(cid,`${code}: příspěvek přijat`,`verze ${lastV(u).no}`);
+  await q(sb.from('pripad_useky').update({stav:'prijato',accepted_at:now(),accepted_by:me}).eq('pripad_id',cid).eq('code',code));await refresh()}
+function returnU(cid,code){modal(`<h2>Vrátit k dopracování – ${esc(usekName(code))}</h2>
+  <label class="f"><span>Důvod vrácení</span><textarea id="m_ret"></textarea></label>
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>returnOk('${cid}','${code}'))">Vrátit</button></div>`)}
+async function returnOk(cid,code){const t=$('#m_ret').value.trim();if(!t)return toast('Uveďte důvod vrácení.');const u=getU(getCase(cid),code);
+  await q(sb.from('vraceni').insert({pripad_id:cid,code,reason:t,version:lastV(u).no}));
+  await q(sb.from('pripad_useky').update({stav:'vraceno'}).eq('pripad_id',cid).eq('code',code));
+  await addLog(cid,`${code}: vráceno k dopracování`,t);closeModal();await refresh()}
+function closeCase(cid){modal(`<h2>Uzavřít případ</h2><p>Po uzavření už nepůjde nic měnit a <b>nahrané podklady se smažou</b>. Auditní záznam zůstane k dispozici.</p>
+  <p class="small muted">Před uzavřením si stáhněte stanovisko (DOCX) a vložte ho do dokumentu ve VITĚ.</p>
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>closeOk('${cid}'))">Uzavřít</button></div>`)}
+async function closeOk(cid){const c=getCase(cid);const live=c.files.filter(f=>!f.deleted);
+  await q(sb.from('pripady').update({stav:'uzavreno',closed_at:now()}).eq('id',cid));await addLog(cid,'Případ uzavřen');
+  if(live.length){await q(sb.storage.from('podklady').remove(live.map(f=>f.path)));
+    await q(sb.from('soubory').update({deleted_at:now()}).eq('pripad_id',cid).is('deleted_at',null));
+    await addLog(cid,'Podklady smazány',`${live.length} souborů (osobní údaje se po uzavření neuchovávají)`)}
+  closeModal();await refresh()}
+
+/* ---------- DOCX ---------- */
+function xe(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function P(text,o={}){const r=`<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b?'<w:b/>':''}<w:sz w:val="${o.sz||22}"/></w:rPr>`;
+  const ppr=`<w:pPr><w:spacing w:before="${o.before||0}" w:after="${o.after??120}"/>${o.num?'<w:ind w:left="360" w:hanging="360"/>':''}</w:pPr>`;
+  return `<w:p>${ppr}<w:r>${r}<w:t xml:space="preserve">${xe(text)}</w:t></w:r></w:p>`}
+const Ps=(t,o)=>String(t).split(/\n+/).filter(Boolean).map(x=>P(x,o)).join('');
+async function downloadDocx(cid){
+  if(!window.JSZip)return toast('Knihovnu pro DOCX se nepodařilo načíst (chybí připojení?).');
+  const c=getCase(cid);let b='';
+  b+=P('Koordinované závazné stanovisko – podklad z příspěvků integrovaných orgánů',{b:1,sz:28,after:200});
+  b+=P(`Spisová značka: ${c.spz}${c.cj?'   Č. j.: '+c.cj:''}`);b+=P(`Záměr: ${c.zamer}${c.misto?', '+c.misto:''}`,{after:240});
+  b+=P('I. Výroková část',{b:1,sz:24,before:120});
+  c.useky.forEach(u=>{const v=lastV(u);b+=P(`${usekName(u.code)} (${u.code})`,{b:1,before:160});
+    if(!v){b+=P('[příspěvek dosud nebyl odeslán]');return}
+    b+=P(`Veřejné zájmy: ${v.content.zajmy}`);
+    const pod=v.content.podminky.split(/\n+/).filter(Boolean);
+    pod.forEach((p,i)=>b+=P(`${i+1}. ${p.replace(/^\s*\d+[.)]\s*/,'')}`,{num:1,after:60}))});
+  b+=P('II. Odůvodnění',{b:1,sz:24,before:280});
+  c.useky.forEach(u=>{const v=lastV(u);if(!v)return;b+=P(`${usekName(u.code)} (${u.code})`,{b:1,before:160});
+    b+=v.content.oduvodneni?Ps(v.content.oduvodneni):P('Veřejné zájmy na tomto úseku nejsou dotčeny.');
+    b+=P(`Zpracoval(a): ${v.byName}, ${v.kval}`,{sz:18,before:60})});
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${b}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const z=new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml',doc);
+  const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`stanovisko_${c.spz.replace(/[^\w.-]+/g,'_')}.docx`;a.click();
+  await addLog(c.id,'Staženo stanovisko (DOCX)',c.state==='sestaveni'?'finální podklad':'pracovní náhled')}
+
+/* ---------- modal ---------- */
+function modal(h){$('#modal').innerHTML=`<div class="bg" onclick="if(event.target===this)closeModal()"><div class="box">${h}</div></div>`;const f=$('#modal input,#modal textarea');if(f)f.focus()}
+function closeModal(){$('#modal').innerHTML=''}
+
+/* ---------- vykreslení ---------- */
+function renderNow(){
+  const tasks=tasksFor(me);
+  $('#app').innerHTML=`
+    <div class="top"><div class="in">
+    <div class="brand">Integrované orgány<small>koordinované stanovisko</small></div>
+    <nav class="nav">
+      <button class="${view.name==='tasks'?'on':''}" onclick="go('tasks')">Moje úkoly${tasks.length?`<span class="cnt">${tasks.length}</span>`:''}</button>
+      <button class="${['cases','case','audit'].includes(view.name)?'on':''}" onclick="go('cases')">Případy</button>
+      ${has('admin')?`<button class="${view.name==='settings'?'on':''}" onclick="go('settings')">Nastavení</button>`:''}
+    </nav>
+    <div class="who"><span><b style="color:var(--text)">${esc(ME().name)}</b> · ${ME().roles.map(r=>ROLE[r]).join(', ')}</span><button class="btn sm" onclick="logout()">Odhlásit</button></div>
+  </div></div>
+  <main>${({tasks:vTasks,cases:vCases,case:vCase,settings:vSettings,audit:vAudit})[view.name](tasks)}</main>`}
+
+function vTasks(tasks){
+  return `<h1>Moje úkoly</h1><p class="sub">${esc(ME().name)} · ${ME().roles.map(r=>ROLE[r]).join(', ')}</p>
+  ${tasks.length?tasks.map(t=>`<div class="task" onclick="go('case','${t.c.id}')"><div class="ic">${esc(t.ic)}</div>
+    <div class="sp"><div class="t">${esc(t.t)}</div><div class="small muted">${esc(t.c.spz)} · ${esc(t.c.zamer)}</div></div>${deadline(t.d)}</div>`).join('')
+  :`<div class="card empty">Nemáte žádné úkoly. ${has('urednik')?`<br><br><button class="btn pri" onclick="newCase()">Založit nový případ</button>`:''}</div>`}`}
+
+let caseFilter='aktivni';
+function vCases(){
+  let list=visibleCases().filter(c=>caseFilter==='vse'||(caseFilter==='aktivni'?c.state!=='uzavreno':c.state==='uzavreno'));
+  return `<div class="row" style="margin-bottom:16px"><div class="sp"><h1>Případy</h1></div>
+    <select style="width:auto" onchange="caseFilter=this.value;render()">${[['aktivni','Rozpracované'],['uzavrene','Uzavřené'],['vse','Všechny']].map(([k,t])=>`<option value="${k}" ${caseFilter===k?'selected':''}>${t}</option>`).join('')}</select>
+    ${has('urednik')?`<button class="btn pri" onclick="newCase()">+ Nový případ</button>`:''}</div>
+  <div class="card" style="padding:6px 8px">${list.length?`<table><tr><th>Sp. zn.</th><th>Záměr</th><th>Úseky</th><th>Stav</th><th>Lhůta</th></tr>
+  ${list.map(c=>`<tr class="click" onclick="go('case','${c.id}')"><td><b>${esc(c.spz)}</b></td><td>${esc(c.zamer)}<div class="small muted">${esc(c.misto)}</div></td>
+    <td>${c.useky.map(u=>`<span class="badge ${U_TONE[u.state]||''}" title="${esc(U_ST[u.state]||'')}">${u.code}</span>`).join(' ')||'–'}</td>
+    <td><span class="badge ${CASE_TONE[c.state]}">${CASE_ST[c.state]}</span></td><td>${c.state==='uzavreno'?fd(c.closedAt):deadline(c.lhuta)}</td></tr>`).join('')}</table>`
+  :`<div class="empty">Žádné případy.</div>`}</div>`}
+
+function nextStep(c){
+  const T=tasksFor(me).filter(t=>t.c===c);
+  if(T.length)return `<div class="next"><b>Váš další krok</b>${T.map(t=>esc(t.t)).join('<br>')}</div>`;
+  if(c.state==='uzavreno')return '';
+  const waiting=c.useky.filter(u=>!['prijato'].includes(u.state)).map(u=>`${u.code} (${U_ST[u.state]})`);
+  return `<div class="next" style="background:#f3f4f6;border-color:var(--line);color:var(--muted)"><b style="color:var(--text)">Nyní nemáte nic na práci</b>${waiting.length?'Čeká se na: '+esc(waiting.join(', ')):''}</div>`}
+
+function vCase(){
+  const c=getCase(view.id);if(!c)return '<p>Případ nenalezen.</p>';
+  const isOwner=c.owner===me,isMgr=mgr(c)===me,closed=c.state==='uzavreno';
+  const order=['priprava','kontrola','prispevky','sestaveni','uzavreno'],ci=order.indexOf(c.state);
+  const mine=c.useky.filter(u=>u.assignee===me&&c.state!=='priprava');
+  let h=`<div class="row noprint" style="margin-bottom:8px"><button class="btn sm" onclick="go('cases')">← Případy</button></div>
+  <div class="card"><div class="row"><div class="sp"><h1>${esc(c.zamer)}</h1><div class="muted">${esc(c.misto)}</div></div><span class="badge ${CASE_TONE[c.state]}">${CASE_ST[c.state]}</span></div>
+  <div class="steps">${order.map((s,i)=>`<div class="step ${i<ci?'done':i===ci?'cur':''}">${i+1}. ${CASE_ST[s]}</div>`).join('')}</div>
+  <div class="meta"><div><span>Spisová značka</span>${esc(c.spz)}</div><div><span>Číslo jednací</span>${esc(c.cj)||'–'}</div>
+    <div><span>Podáno</span>${fd(c.podano)}</div><div><span>Lhůta pro příspěvky</span>${c.lhutaPrispevky?deadline(c.lhutaPrispevky):'po odeslání'}</div>
+    <div><span>Lhůta pro vydání</span>${closed?fd(c.lhuta):deadline(c.lhuta)}</div><div><span>Úředník</span>${esc(user(c.owner).name)}</div>
+    ${S.settings.useCoordinator||c.coordinator?`<div><span>Koordinátor</span>${isOwner&&!closed&&S.settings.useCoordinator?`<select onchange="act(()=>setCoord('${c.id}',this.value))"><option value="">bez koordinátora</option>${S.users.filter(u=>u.roles.includes('koordinator')).map(u=>`<option value="${u.id}" ${c.coordinator===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:esc(c.coordinator?user(c.coordinator).name:'–')}</div>`:''}
+  </div></div>${nextStep(c)}`;
+
+  // moje práce jako přispěvatel
+  mine.forEach(u=>h+=workPanel(c,u));
+
+  // podklady
+  h+=`<div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Podklady</h2>
+    ${isOwner&&!closed?`<label class="btn sm pri">+ Nahrát soubory<input type="file" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>
+    ${c.files.length?`<table><tr><th>Soubor</th><th>Druh</th><th>Nahráno</th><th></th></tr>${c.files.map(f=>`<tr><td>${f.deleted?`<s class="muted">${esc(f.name)}</s> <span class="badge">smazáno</span>`:`<a href="#" onclick="downloadFile('${f.id}');return false">${esc(f.name)}</a>`} <span class="small muted">${fsize(f.size)}</span></td>
+      <td><span class="badge ${f.kind==='Doplnění'?'b-blue':''}">${f.kind}</span></td><td class="small">${fdt(f.at)}<br><span class="muted">${esc(user(f.by).name)}</span></td>
+      <td>${isOwner&&c.state==='priprava'?`<button class="btn sm bad" onclick="act(()=>removeFile('${c.id}','${f.id}'))">Odebrat</button>`:''}</td></tr>`).join('')}</table>`
+    :`<p class="muted">Zatím žádné podklady. ${isOwner?'Nahrajte žádost a přílohy (PDF, DOCX…).':''}</p>`}</div>`;
+
+  // úseky
+  if(c.state==='priprava'){
+    const vsem=c.vsemDO!==false;
+    h+=`<div class="card"><h2>Předání dotčeným orgánům</h2>
+    ${isOwner?`<label class="chip ${vsem?'on':''}" style="display:inline-flex;font-weight:600"><input type="checkbox" ${vsem?'checked':''} onchange="act(()=>setVsem('${c.id}',this.checked))"> Předat všem DO</label>
+    <span class="small muted" style="margin-left:8px">${vsem?`${S.useky.length} úseků: ${S.useky.map(u=>u.code).join(', ')}`:'vyberte úseky:'}</span>
+    ${vsem?'':`<div class="chips" style="margin-top:12px">${S.useky.map(u=>{const on=!!getU(c,u.code);return `<div class="chip ${on?'on':''}" onclick="act(()=>toggleUsek('${c.id}','${u.code}'))"><input type="checkbox" ${on?'checked':''} onclick="event.preventDefault()"> <b>${u.code}</b> ${esc(u.name)}</div>`}).join('')}</div>`}
+    <div class="row" style="margin-top:18px"><span class="sp small muted">Každý úsek dostane osoba, která v něm přiděluje práci, a ta určí zpracovatele.</span><button class="btn pri" onclick="act(()=>sendCase('${c.id}'))">Předat</button></div>`
+    :`<p class="muted">Případ připravuje úředník.</p>`}</div>`;
+  }else{
+    h+=`<div class="card"><h2>Příspěvky úseků</h2><table><tr><th>Úsek</th><th>Zpracovatel</th><th>Podklady</th><th>Stav</th><th>Veřejné zájmy</th><th></th></tr>
+    ${c.useky.map(u=>{const v=lastV(u),k=assignable(u),canAssign=(assigner(c,u)===me||isMgr)&&!closed&&['nepridelen','kontrola','chybi','pise'].includes(u.state);
+      return `<tr><td><b>${u.code}</b><div class="small muted">${esc(usekName(u.code))}</div></td>
+      <td>${canAssign?`<select onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">– vyberte –</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${k.length?'':'<div class="small" style="color:var(--bad)">Pro úsek není nastaven žádný přispěvatel</div>'}`
+        :u.assignee?esc(user(u.assignee).name):`<span class="muted">přidělí ${esc(user(assigner(c,u)).name)}</span>`}</td>
+      <td>${u.podklady==='ok'?'<span class="badge b-ok">Úplné</span>':u.podklady==='chybi'?'<span class="badge b-bad">Neúplné</span>':u.podklady==='doplneno'?'<span class="badge b-blue">Doplněno</span>':'<span class="muted">–</span>'}</td>
+      <td><span class="badge ${U_TONE[u.state]}">${U_ST[u.state]}</span></td><td class="small">${v?esc(v.content.zajmy):'–'}</td>
+      <td style="text-align:right">${v?`<button class="btn sm" onclick="ui.open['${c.id+u.code}']=!ui.open['${c.id+u.code}'];render()">${ui.open[c.id+u.code]?'Skrýt':'Zobrazit'}</button>`:''}
+        ${isMgr&&u.state==='odeslano'?` <button class="btn sm ok" onclick="act(()=>acceptU('${c.id}','${u.code}'))">Přijmout</button> <button class="btn sm bad" onclick="returnU('${c.id}','${u.code}')">Vrátit</button>`:''}</td></tr>
+      ${ui.open[c.id+u.code]&&v?`<tr><td colspan="6" style="border-top:0">${versionView(v,u)}</td></tr>`:''}`}).join('')}</table>
+    ${c.state==='kontrola'&&!c.useky.every(u=>u.podklady==='ok')?`<p class="small muted" style="margin-top:12px">Příspěvky lze psát hned po potvrzení podkladů, odeslat je ale půjde až ve chvíli, kdy úplnost podkladů potvrdí všechny úseky.</p>`:''}</div>`;
+  }
+
+  // doplnění podkladů
+  const chybi=c.useky.filter(u=>u.state==='chybi');
+  if(chybi.length||c.vyzvy.length){
+    h+=`<div class="card"><h2>Doplnění podkladů</h2>
+    ${chybi.map(u=>`<div class="warnbox"><b>${u.code} – ${esc(user(u.assignee).name)}:</b><br><span class="pre">${esc(u.chybi)}</span></div>`).join('')}
+    ${c.vyzvy.length?`<table><tr><th>Výzva</th><th>Termín doplnění</th><th>Úseky</th><th>Doplněno</th></tr>${c.vyzvy.map(v=>`<tr><td>${fd(v.datum)}</td><td>${fd(v.termin)}</td><td>${v.useky.join(', ')}</td><td>${v.doplnenoAt?fd(v.doplnenoAt):'<span class="badge b-warn">čeká se</span>'}</td></tr>`).join('')}</table>`:''}
+    ${isOwner&&chybi.length?`<p class="small muted">Výzvu k doplnění vytvořte ve VITĚ a sem zaznamenejte datum a termín. Až žadatel podklady doplní, nahrajte je výše a potvrďte doplnění.</p>
+      <div class="row"><label class="f" style="margin:0"><span>Datum výzvy</span><input id="v_datum" type="date" value="${today()}"></label>
+      <label class="f" style="margin:0"><span>Termín doplnění</span><input id="v_termin" type="date"></label>
+      <button class="btn" style="align-self:flex-end" onclick="act(()=>recordVyzva('${c.id}'))">Zaznamenat výzvu</button><span class="sp"></span>
+      <button class="btn pri" style="align-self:flex-end" onclick="act(()=>doplneno('${c.id}'))">Podklady byly doplněny</button></div>`:''}</div>`;
+  }
+
+  // výstup
+  if(['prispevky','sestaveni','uzavreno'].includes(c.state)&&(isOwner||isMgr||has('admin'))){
+    h+=`<div class="card"><h2>Výstup</h2>${c.state==='sestaveni'?'<div class="okbox">Všechny příspěvky jsou přijaté. Stáhněte stanovisko a vložte jeho text do dokumentu ve VITĚ.</div>':''}
+    <div class="row"><button class="btn ${c.state==='sestaveni'?'pri':''}" onclick="act(()=>downloadDocx('${c.id}'))">Stáhnout stanovisko (DOCX)${c.state==='prispevky'?' – pracovní náhled':''}</button>
+    <button class="btn" onclick="go('audit','${c.id}')">Auditní záznam</button><span class="sp"></span>
+    ${isOwner&&c.state==='sestaveni'?`<button class="btn ok" onclick="closeCase('${c.id}')">Uzavřít případ</button>`:''}</div></div>`;
+  }
+
+  h+=`<div class="card"><details><summary style="cursor:pointer"><b>Historie případu</b> <span class="muted small">(${c.log.length} záznamů)</span></summary>
+    <ul class="log small" style="margin-top:12px">${[...c.log].reverse().map(l=>`<li><b>${esc(l.action)}</b>${l.detail?' – '+esc(l.detail):''}<br><span class="muted">${fdt(l.at)} · ${esc(l.byName)}</span></li>`).join('')}</ul></details></div>`;
+  return h}
+
+function versionView(v,u){return `<div class="view"><h4>Veřejné zájmy</h4>${esc(v.content.zajmy)}
+  ${v.content.podminky?`<h4>Podmínky</h4><div class="pre">${esc(v.content.podminky)}</div>`:''}
+  ${v.content.oduvodneni?`<h4>Odůvodnění</h4><div class="pre">${esc(v.content.oduvodneni)}</div>`:''}
+  <h4>Zpracoval(a)</h4>${esc(v.byName)} · ${fdt(v.at)} · verze ${v.no}<br><span class="small muted">${esc(v.kval)}</span>
+  ${u&&u.returns.length?`<h4>Vrácení</h4>${u.returns.map(r=>`<div class="small">${fdt(r.at)} – ${esc(r.byName)} (verze ${r.version}): ${esc(r.reason)}</div>`).join('')}`:''}</div>`}
+
+function workPanel(c,u){
+  const head=`<div class="row" style="margin-bottom:10px"><h2 class="sp" style="margin:0">Váš úsek: ${esc(usekName(u.code))} (${u.code})</h2><span class="badge ${U_TONE[u.state]}">${U_ST[u.state]}</span></div>`;
+  if(u.state==='kontrola')return `<div class="card work">${head}
+    ${u.podklady==='doplneno'?'<div class="okbox">Podklady byly doplněny. Prosím ověřte je znovu.</div>':''}
+    <p>Projděte podklady níže a potvrďte, zda jsou pro posouzení vašeho úseku úplné.</p>
+    <div class="row"><button class="btn ok" onclick="act(()=>podkladyOk('${c.id}','${u.code}'))">Podklady jsou úplné</button><button class="btn bad" onclick="podkladyChybi('${c.id}','${u.code}')">Chybí podklady</button></div></div>`;
+  if(u.state==='chybi')return `<div class="card work">${head}<p>Požádali jste o doplnění:</p><div class="warnbox pre">${esc(u.chybi)}</div><p class="small muted">Až úředník podklady doplní, dostanete úkol je znovu ověřit.</p></div>`;
+  if(u.state==='pise'||u.state==='vraceno'){const d=u.draft,canSend=c.state==='prispevky',ret=u.returns[u.returns.length-1];
+    return `<div class="card work">${head}
+    ${u.state==='vraceno'?`<div class="warnbox"><b>Vráceno k dopracování</b> – ${esc(ret.byName)}, ${fdt(ret.at)}<br><span class="pre">${esc(ret.reason)}</span></div>`:''}
+    <label class="f"><span>Veřejné zájmy</span><div class="chips">${ZAJMY.map(z=>`<div class="chip ${d.zajmy===z?'on':''}" onclick="act(()=>setZajmy('${c.id}','${u.code}','${z}'))">${z}</div>`).join('')}</div></label>
+    ${d.zajmy&&d.zajmy!=='Nejsou dotčeny'?`
+    ${d.zajmy==='Dotčeny – souhlas s podmínkami'?`<label class="f"><span>Podmínky <em>(každá na samostatný řádek)</em></span><textarea spellcheck="true" lang="cs" oninput="draft('${c.id}','${u.code}','podminky',this.value)">${esc(d.podminky)}</textarea></label>`:''}
+    <label class="f"><span>Odůvodnění</span><textarea spellcheck="true" lang="cs" style="min-height:160px" oninput="draft('${c.id}','${u.code}','oduvodneni',this.value)">${esc(d.oduvodneni)}</textarea></label>`:''}
+    <div class="row"><span class="saved sp" id="saved_${u.code}">${u.draftAt?'Uloženo '+fdt(u.draftAt):'Rozpracováno se ukládá automaticky'}</span>
+    <button class="btn pri" ${canSend?'':'disabled'} onclick="submitU('${c.id}','${u.code}')">Odeslat příspěvek</button></div>
+    ${canSend?'':'<p class="small muted" style="text-align:right;margin:6px 0 0">Odeslat půjde, až úplnost podkladů potvrdí všechny úseky.</p>'}</div>`}
+  if(u.state==='odeslano')return `<div class="card work">${head}<p>Příspěvek je odeslaný a čeká na kontrolu (${esc(user(mgr(c)).name)}).</p>${versionView(lastV(u))}</div>`;
+  if(u.state==='prijato')return `<div class="card">${head}${versionView(lastV(u))}</div>`;
+  return ''}
+
+function vAudit(){
+  const c=getCase(view.id);if(!c)return '';
+  return `<div class="row noprint" style="margin-bottom:12px"><button class="btn sm" onclick="go('case','${c.id}')">← Zpět na případ</button><span class="sp"></span>
+    <button class="btn sm" onclick="exportAudit('${c.id}')">Stáhnout JSON</button><button class="btn sm pri" onclick="print()">Tisk / PDF</button></div>
+  <div class="card"><h1>Auditní záznam případu</h1><p class="sub">${c.state==='uzavreno'?'Případ uzavřen '+fdt(c.closedAt):'<b>Průběžný</b> – případ není uzavřen'} · vygenerováno ${fdt(now())}</p>
+  <div class="meta"><div><span>Spisová značka</span>${esc(c.spz)}</div><div><span>Č. j.</span>${esc(c.cj)||'–'}</div><div><span>Záměr</span>${esc(c.zamer)}</div>
+  <div><span>Úředník</span>${esc(user(c.owner).name)}</div><div><span>Koordinátor</span>${esc(c.coordinator?user(c.coordinator).name:'–')}</div><div><span>Podáno</span>${fd(c.podano)}</div></div></div>
+  <div class="card"><h2>Vyjádření úseků</h2>${c.useky.map(u=>`<h3 style="font-size:15px;margin:18px 0 6px">${esc(usekName(u.code))} (${u.code}) – <span class="badge ${U_TONE[u.state]}">${U_ST[u.state]}</span>${u.acceptedAt?` <span class="small muted">přijato ${fdt(u.acceptedAt)} (${esc(user(u.acceptedBy).name)})</span>`:''}</h3>
+    ${u.versions.length?u.versions.map(v=>`${versionView(v)}<div class="hash">SHA-256: ${v.hash}</div>`).join(''):'<p class="muted">Bez odeslaného příspěvku.</p>'}
+    ${u.returns.length?`<p class="small"><b>Vrácení:</b> ${u.returns.map(r=>`${fdt(r.at)} ${esc(r.byName)} (verze ${r.version}): ${esc(r.reason)}`).join('; ')}</p>`:''}`).join('')}</div>
+  <div class="card"><h2>Průběh</h2><table><tr><th>Čas</th><th>Uživatel</th><th>Událost</th></tr>${c.log.map(l=>`<tr><td class="small">${fdt(l.at)}</td><td class="small">${esc(l.byName)}</td><td><b>${esc(l.action)}</b>${l.detail?'<br><span class="small muted">'+esc(l.detail)+'</span>':''}</td></tr>`).join('')}</table></div>`}
+function exportAudit(cid){const c=getCase(cid);
+  const data={spz:c.spz,cj:c.cj,zamer:c.zamer,stav:CASE_ST[c.state],uzavreno:c.closedAt||null,uredník:user(c.owner).name,koordinator:c.coordinator?user(c.coordinator).name:null,
+    podklady:c.files.map(f=>({nazev:f.name,druh:f.kind,nahrano:f.at,nahral:user(f.by).name})),
+    useky:c.useky.map(u=>({kod:u.code,nazev:usekName(u.code),stav:U_ST[u.state],prijato:u.acceptedAt||null,verze:u.versions,vraceni:u.returns})),vyzvy:c.vyzvy,prubeh:c.log};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`audit_${c.spz.replace(/[^\w.-]+/g,'_')}.json`;a.click()}
+
+/* ---------- nastavení ---------- */
+async function setNast(patch){await q(sb.from('nastaveni').update(patch).eq('id',1));await refresh()}
+async function setLead(code,v){await q(sb.from('useky').update({lead:v||null}).eq('code',code));await refresh()}
+async function delUsek(code){await q(sb.from('useky').delete().eq('code',code));await refresh()}
+function vSettings(){
+  if(!has('admin'))return '<p>Nemáte oprávnění.</p>';
+  const st=S.settings,used=new Set(S.cases.flatMap(c=>c.useky.map(u=>u.code)));
+  return `<h1>Nastavení</h1><p class="sub">Úseky, uživatelé a pravidla procesu</p>
+  <div class="card"><h2>Proces</h2>
+    <label class="chip ${st.useCoordinator?'on':''}" style="display:inline-flex;margin-bottom:14px"><input type="checkbox" ${st.useCoordinator?'checked':''} onchange="act(()=>setNast({use_coordinator:this.checked}))"> Používat roli koordinátora</label>
+    <p class="small muted" style="margin-top:-6px">Vypnuto: úseky přiděluje a příspěvky přijímá úředník, který případ založil. Zapnuto: úředník může u případu určit koordinátora, který to převezme.</p>
+    <div class="grid2" style="max-width:520px"><label class="f"><span>Lhůta pro příspěvky (dní od předání)</span><input type="number" min="1" value="${st.lhutaPrispevatel}" onchange="act(()=>setNast({lhuta_prispevatel:+this.value}))"></label>
+    <label class="f"><span>Výchozí lhůta pro vydání (dní od podání)</span><input type="number" min="1" value="${st.lhutaVydani}" onchange="act(()=>setNast({lhuta_vydani:+this.value}))"></label></div></div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Uživatelé</h2><button class="btn sm pri" onclick="editUser()">+ Přidat</button></div>
+    <p class="small muted" style="margin-top:0">Přihlásit se může jen e-mail uvedený zde. Při prvním přihlášení si uživatel sám nastaví heslo.</p>
+    <table><tr><th>Jméno</th><th>Role</th><th>Úseky</th><th>Kvalifikace</th><th>Účet</th><th></th></tr>
+    ${S.users.map(u=>`<tr style="${u.active?'':'opacity:.5'}"><td><b>${esc(u.name)}</b><div class="small muted">${esc(u.email)}</div></td><td class="small">${u.roles.map(r=>ROLE[r]).join(', ')||'–'}</td>
+      <td>${u.useky.map(x=>`<span class="badge">${x}</span>`).join(' ')||'–'}</td><td class="small">${u.roles.includes('prispevatel')&&!u.kval?'<span class="badge b-bad">chybí</span>':esc(u.kval)||'–'}</td>
+      <td>${!u.active?'<span class="badge">neaktivní</span>':u.linked?'<span class="badge b-ok">aktivní</span>':'<span class="badge b-warn">čeká na 1. přihlášení</span>'}</td>
+      <td><button class="btn sm" onclick="editUser('${u.id}')">Upravit</button></td></tr>`).join('')}</table></div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Úseky</h2><button class="btn sm pri" onclick="addUsek()">+ Přidat</button></div>
+    <p class="small muted" style="margin-top:0">Osoba ve sloupci „Přiděluje“ dostane každý předaný případ za svůj úsek a určí konkrétního zpracovatele (může i sebe).</p>
+    <table><tr><th>Kód</th><th>Název</th><th>Přiděluje</th><th>Zpracovatelé</th><th></th></tr>${S.useky.map(u=>`<tr><td><b>${u.code}</b></td><td>${esc(u.name)}</td>
+    <td><select onchange="act(()=>setLead('${u.code}',this.value))"><option value="">– řídící případu –</option>${S.users.filter(x=>x.active).map(x=>`<option value="${x.id}" ${u.lead===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td><td class="small">${candidates(u.code).map(x=>esc(x.name)).join(', ')||'<span class="badge b-warn">nikdo</span>'}</td>
+    <td>${used.has(u.code)?'':`<button class="btn sm bad" onclick="act(()=>delUsek('${u.code}'))">Odebrat</button>`}</td></tr>`).join('')}</table></div>
+  <div class="card"><h2>Data</h2><div class="row"><button class="btn" onclick="exportAll()">Export evidence (JSON)</button></div>
+    <p class="small muted">Export obsahuje evidenci případů, příspěvky a auditní stopu, nikoli soubory podkladů.</p></div>`}
+function editUser(id){const u=id?user(id):{name:'',email:'',roles:[],useky:[],kval:'',active:true};
+  modal(`<h2>${id?'Upravit':'Nový'} uživatel</h2>
+  <div class="grid2"><label class="f"><span>Jméno a příjmení <em>(s tituly)</em></span><input id="eu_name" type="text" value="${esc(u.name)}"></label><label class="f"><span>Pracovní e-mail</span><input id="eu_email" type="email" value="${esc(u.email)}" ${id&&u.linked?'disabled title="E-mail už je spojený s přihlášením"':''}></label></div>
+  <label class="f"><span>Role</span><div class="chips">${Object.entries(ROLE).map(([k,t])=>`<label class="chip"><input type="checkbox" class="eu_role" value="${k}" ${u.roles.includes(k)?'checked':''}> ${t}</label>`).join('')}</div></label>
+  <label class="f"><span>Úseky <em>(pro přispěvatele)</em></span><div class="chips">${S.useky.map(x=>`<label class="chip"><input type="checkbox" class="eu_usek" value="${x.code}" ${u.useky.includes(x.code)?'checked':''}> ${x.code}</label>`).join('')}</div></label>
+  <label class="f"><span>Odborná kvalifikace <em>(osvědčení ZOZ, pověření… – přenáší se do auditního záznamu)</em></span><textarea id="eu_kval" style="min-height:60px">${esc(u.kval)}</textarea></label>
+  ${id&&id!==me?`<label class="chip" style="display:inline-flex;margin-bottom:12px"><input type="checkbox" id="eu_active" ${u.active?'checked':''}> Účet aktivní</label>`:''}
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(()=>saveUser('${id||''}'))">Uložit</button></div>`)}
+async function saveUser(id){const name=$('#eu_name').value.trim(),email=$('#eu_email').value.trim().toLowerCase();
+  if(!name||!/^\S+@\S+\.\S+$/.test(email))return toast('Vyplňte jméno a platný e-mail.');
+  const d={name,roles:[...document.querySelectorAll('.eu_role:checked')].map(x=>x.value),useky:[...document.querySelectorAll('.eu_usek:checked')].map(x=>x.value),kval:$('#eu_kval').value.trim()};
+  if($('#eu_active'))d.active=$('#eu_active').checked;
+  if(id){if(!$('#eu_email').disabled)d.email=email;await q(sb.from('ucty').update(d).eq('id',id))}else await q(sb.from('ucty').insert({...d,email}));
+  closeModal();await refresh()}
+function addUsek(){modal(`<h2>Nový úsek</h2><div class="grid2"><label class="f"><span>Kód</span><input id="nu_code" type="text" maxlength="6"></label><label class="f"><span>Název</span><input id="nu_name" type="text"></label></div>
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(addUsekOk)">Přidat</button></div>`)}
+async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$('#nu_name').value.trim();if(!c||!n||S.useky.some(x=>x.code===c))return toast('Vyplňte unikátní kód a název.');
+  await q(sb.from('useky').insert({code:c,name:n,poradi:S.useky.length+1}));closeModal();await refresh()}
+function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
+
+boot();
+</script>
+</body>
+</html>
