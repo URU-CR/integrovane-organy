@@ -340,7 +340,7 @@ function tasksFor(id){
 let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{},co:{},ex:{}};
 function go(name,id){if(name==='case'){view={name:'cases'};open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
 function toggle(id){open=open===id?null:id;if(open){markSeen(open);const c=getCase(open);
-  if(c.owner===me&&!c.idDok&&!scanned[open]&&c.files.some(f=>!f.deleted&&isBA(f.name))){scanned[open]=1;act(()=>scanCase(open,null,true))}}render.force=true;render()}
+  if(!c.idDok&&!scanned[open]&&c.files.some(f=>!f.deleted&&isBA(f.name))){scanned[open]=1;act(()=>scanCase(open,null,true))}}render.force=true;render()}
 let busy=false;
 async function act(fn){if(busy)return;busy=true;
   const ev=window.event,b=ev&&ev.target&&ev.target.closest?ev.target.closest('button,.btn'):null;   // okamžitá odezva tlačítka
@@ -608,15 +608,16 @@ async function scanCase(cid,local,quiet){const c=getCase(cid);
   for(const f of ba){try{const r=findIds(await fileText(local?f:await fileBlob(f),f.name));res.dok=res.dok||r.dok;res.zam=res.zam||r.zam}catch(e){console.error(e)}}
   if(!res.dok&&!res.zam){if(!quiet)toast('V žádosti se ID dokumentace nepodařilo najít.');return}
   const dok=res.dok||c.idDok,zam=res.zam||c.idZam;if(dok===c.idDok&&zam===c.idZam){if(!quiet)toast('ID dokumentace je aktuální.');return}
-  await q(sb.from('pripady').update({id_dokumentace:dok,id_zameru:zam}).eq('id',cid));
+  if(c.owner===me||mgr(c)===me)await q(sb.from('pripady').update({id_dokumentace:dok,id_zameru:zam}).eq('id',cid));
+  else await q(sb.rpc('set_ids',{p:cid,dok,zam}));
   await addLog(cid,'Načteno ze žádosti (Portál stavebníka)',[res.dok&&'ID dokumentace '+res.dok,res.zam&&'ID záměru '+res.zam].filter(Boolean).join(', '));
   await refresh();toast(res.dok?`Nalezeno ID dokumentace ${res.dok}`:`Nalezeno ID záměru ${res.zam}`)}
 function copyTxt(t){navigator.clipboard.writeText(t).then(()=>toast('Zkopírováno: '+t),()=>toast('Kopírování se nezdařilo'))}
-function idBar(c,own){if(!c.idDok&&!c.idZam&&!own)return '';const ba=c.files.some(f=>!f.deleted&&isBA(f.name));
+function idBar(c,own){const ba=c.files.some(f=>!f.deleted&&isBA(f.name));if(!c.idDok&&!c.idZam&&!own&&!ba)return '';
   const item=(l,v)=>`<span class="tl2">${l}</span><code>${esc(v)}</code><button class="btn sm" onclick="copyTxt('${esc(v)}')">Kopírovat</button>`;
   return `<div class="idbar">${c.idDok?item('ID dokumentace',c.idDok):'<span class="muted small">ID dokumentace nezjištěno</span>'}
     ${c.idZam?`<span class="idsep"></span>${item('ID záměru',c.idZam)}`:''}<span class="sp"></span>
-    ${own&&c.state!=='uzavreno'?`${ba?`<a href="#" class="exa" onclick="act(()=>scanCase('${c.id}',null,false));return false">načíst ze žádosti</a>`:''}<a href="#" class="exa" onclick="editIds('${c.id}');return false">upravit</a>`:''}</div>`}
+    ${c.state!=='uzavreno'?`${ba&&(own||!c.idDok)?`<a href="#" class="exa" onclick="act(()=>scanCase('${c.id}',null,false));return false">načíst ze žádosti</a>`:''}${own?`<a href="#" class="exa" onclick="editIds('${c.id}');return false">upravit</a>`:''}`:''}</div>`}
 function editIds(cid){const c=getCase(cid);modal(`<h2>ID z Portálu stavebníka</h2>
   <div class="grid2"><label class="f"><span>ID dokumentace</span><input id="ei_d" type="text" value="${esc(c.idDok)}"></label><label class="f"><span>ID záměru</span><input id="ei_z" type="text" value="${esc(c.idZam)}" placeholder="Z/2026/…"></label></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(()=>saveIds('${cid}'))">Uložit</button></div>`)}
@@ -882,7 +883,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-28T21:55';
+const BUILD='2026-11-28T22:00';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="location.reload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
