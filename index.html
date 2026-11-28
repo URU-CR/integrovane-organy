@@ -139,6 +139,8 @@ table.ut td.code{font-weight:700;width:47.5px}table.ut td.r{text-align:right;whi
 .list .case:first-child .head,.list .case.open+.case .head{border-top-left-radius:8px}
 .list .case:last-child .head,.list .case:has(+.case.open) .head{border-bottom-left-radius:8px}
 .list .case.open{border:1px solid var(--accent)}
+.zm{display:flex;gap:8px;align-items:center}.zm span{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.zm input{flex:1}
+.zmset{margin-top:5px;font-size:12px;padding:4px 7px}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -193,7 +195,7 @@ async function reload(){
   const ord=Object.fromEntries(useky.map((u,i)=>[u.code,i]));
   SEEN=Object.fromEntries(pc.map(x=>[x.pripad_id,x.seen_at]));
   S={settings:{useCoordinator:!!nast?.use_coordinator,lhutaPrispevatel:nast?.lhuta_prispevatel??15,lhutaVydani:nast?.lhuta_vydani??15},
-    useky:useky.map(u=>({code:u.code,name:u.name,lead:u.lead,poradi:u.poradi})),
+    useky:useky.map(u=>({code:u.code,name:u.name,lead:u.lead,poradi:u.poradi,zmocneni:u.zmocneni||''})),
     users:ucty.map(u=>({id:u.id,name:u.name,email:u.email||'',roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id,utvar:u.utvar})),
     utvary:ut,
     cases:pr.map(p=>({id:p.id,spz:p.spz,cj:p.cj,zamer:p.zamer,misto:p.misto,podano:p.podano,lhuta:p.lhuta,lhutaPrispevky:p.lhuta_prispevky,
@@ -272,6 +274,7 @@ const usekName=c=>(S.useky.find(u=>u.code===c)||{name:c}).name;
 const getCase=id=>S.cases.find(c=>c.id===id);
 const getU=(c,code)=>c.useky.find(u=>u.code===code);
 const mgr=c=>c.coordinator||c.owner;           // kdo řídí případ: koordinátor, jinak úředník
+const zmoc=u=>u.draft.zmocneni??((S.useky.find(x=>x.code===u.code)||{}).zmocneni||'');
 const lastV=u=>u.versions&&u.versions.length?u.versions[u.versions.length-1]:null;
 function candidates(code){return S.users.filter(u=>u.active&&u.roles.includes('prispevatel')&&u.useky.includes(code))}
 const staff=()=>has('urednik')||has('koordinator');          // správce = jen nastavení
@@ -391,13 +394,14 @@ async function setZajmy(cid,code,val){draft(cid,code,'zajmy',val);clearTimeout(s
 function submitU(cid,code){const c=getCase(cid),u=getU(c,code),d=u.draft,m=ME();
   if(!d.zajmy)return toast('Zvolte, zda a jak jsou dotčeny veřejné zájmy.');
   if(d.zajmy==='Dotčeny – souhlas s podmínkami'&&!(d.podminky||'').trim())return toast('Uveďte podmínky.');
+  if(d.zajmy!=='Nejsou dotčeny'&&!zmoc(u).trim())return toast('Uveďte zmocnění (právní předpis).');
   if(d.zajmy!=='Nejsou dotčeny'&&!(d.oduvodneni||'').trim())return toast('Doplňte odůvodnění.');
   if(!m.kval)return modal(`<h2>Chybí kvalifikace</h2><p>U vašeho účtu není vyplněna odborná kvalifikace. Požádejte správce o doplnění.</p><div class="row"><span class="sp"></span><button class="btn pri" onclick="closeModal()">Rozumím</button></div>`);
   modal(`<h2>Odeslat příspěvek – ${esc(usekName(code))}</h2>
   <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>submitOk('${cid}','${code}'))">Potvrdit a odeslat</button></div>`)}
 async function submitOk(cid,code){const u=getU(getCase(cid),code);clearTimeout(saveT[code]);await saveDraft(cid,code);
-  const d=u.draft,content={zajmy:d.zajmy,podminky:(d.podminky||'').trim(),oduvodneni:(d.oduvodneni||'').trim()};
+  const d=u.draft,content={zajmy:d.zajmy,zmocneni:d.zajmy!=='Nejsou dotčeny'?zmoc(u).trim():'',podminky:(d.podminky||'').trim(),oduvodneni:(d.oduvodneni||'').trim()};
   await q(sb.from('verze').insert({pripad_id:cid,code,content}));   // jméno, kvalifikaci, čas, číslo verze a otisk doplní databáze
   delete localDraft[cid+code];closeModal();await refresh();toast('Příspěvek odeslán.')}
 async function acceptU(cid,code){const u=getU(getCase(cid),code);await addLog(cid,`${code}: příspěvek přijat`,`verze ${lastV(u).no}`);
@@ -432,7 +436,7 @@ async function downloadDocx(cid){
   b+=P('I. Výroková část',{b:1,sz:24,before:120});
   c.useky.forEach(u=>{const v=lastV(u);b+=P(`${usekName(u.code)} (${u.code})`,{b:1,before:160});
     if(!v){b+=P('[příspěvek dosud nebyl odeslán]');return}
-    b+=P(`Veřejné zájmy: ${v.content.zajmy}`);
+    b+=P(`Veřejné zájmy: ${v.content.zajmy}`);if(v.content.zmocneni)b+=P(`Zmocnění: ${v.content.zmocneni}`);
     const pod=v.content.podminky.split(/\n+/).filter(Boolean);
     pod.forEach((p,i)=>b+=P(`${i+1}. ${p.replace(/^\s*\d+[.)]\s*/,'')}`,{num:1,after:60}))});
   b+=P('II. Odůvodnění',{b:1,sz:24,before:280});
@@ -563,6 +567,7 @@ function work(c,u){
   if(u.state==='pise'||u.state==='vraceno'){const d=u.draft,can=c.state==='prispevky',ret=u.returns[u.returns.length-1];
     return `<div class="work col"><div class="row"><b>${u.code}</b>${u.state==='vraceno'?`<span class="t-bad small">Vráceno: ${esc(ret.reason)}</span>`:''}<span class="sp"></span><span class="saved" id="saved_${u.code}"></span></div>
     <div class="chips">${ZAJMY.map(z=>`<span class="chip sm ${d.zajmy===z?'on':''}" onclick="act(()=>setZajmy('${c.id}','${u.code}','${z}'))">${z}</span>`).join('')}</div>
+    ${d.zajmy&&d.zajmy!=='Nejsou dotčeny'?`<label class="zm"><span>Zmocnění</span><input type="text" value="${esc(zmoc(u))}" oninput="draft('${c.id}','${u.code}','zmocneni',this.value)"></label>`:''}
     ${d.zajmy==='Dotčeny – souhlas s podmínkami'?`<textarea placeholder="Podmínky – každá na samostatný řádek" spellcheck="true" lang="cs" oninput="draft('${c.id}','${u.code}','podminky',this.value)">${esc(d.podminky)}</textarea>`:''}
     ${d.zajmy&&d.zajmy!=='Nejsou dotčeny'?`<textarea placeholder="Odůvodnění" spellcheck="true" lang="cs" style="min-height:140px" oninput="draft('${c.id}','${u.code}','oduvodneni',this.value)">${esc(d.oduvodneni)}</textarea>`:''}
     <div class="row"><span class="sp"></span><button class="btn pri sm" ${can?'':'disabled title="Čeká se na potvrzení podkladů ostatními úseky"'} onclick="submitU('${c.id}','${u.code}')">Odeslat</button></div></div>`}
@@ -575,7 +580,7 @@ function doplPanel(c,ch){
   <button class="btn sm pri" onclick="act(()=>doplneno('${c.id}'))">Podklady doplněny</button></div>
   ${c.vyzvy.map(v=>`<div class="small muted">Výzva ${fd(v.datum)}, termín ${fd(v.termin)}${v.doplnenoAt?', doplněno '+fd(v.doplnenoAt):''}</div>`).join('')}</div>`}
 
-function versionView(v,u){return `<div class="view">${v.content.podminky?`<h4>Podmínky</h4><div class="pre">${esc(v.content.podminky)}</div>`:''}
+function versionView(v,u){return `<div class="view">${v.content.zmocneni?`<h4>Zmocnění</h4>${esc(v.content.zmocneni)}`:''}${v.content.podminky?`<h4>Podmínky</h4><div class="pre">${esc(v.content.podminky)}</div>`:''}
   ${v.content.oduvodneni?`<h4>Odůvodnění</h4><div class="pre">${esc(v.content.oduvodneni)}</div>`:''}
   <div class="small muted" style="margin-top:6px">${esc(v.byName)} · ${fdt(v.at)} · verze ${v.no} · ${esc(v.kval)}</div>
   ${u&&u.returns.length?u.returns.map(r=>`<div class="small t-bad">Vráceno ${fdt(r.at)} (${esc(r.byName)}): ${esc(r.reason)}</div>`).join(''):''}</div>`}
@@ -618,6 +623,7 @@ function usersList(){const t=(ui.uq||'').toLowerCase().trim();ui.ug=ui.ug||{};
 
 /* ---------- nastavení ---------- */
 async function setNast(patch){await q(sb.from('nastaveni').update(patch).eq('id',1));await refresh()}
+async function setZmoc(code,v){await q(sb.from('useky').update({zmocneni:v.trim()}).eq('code',code));await refresh()}
 async function setLead(code,v){await q(sb.from('useky').update({lead:v||null}).eq('code',code));await refresh()}
 async function delUsek(code){await q(sb.from('useky').delete().eq('code',code));await refresh()}
 function vSettings(){
@@ -633,7 +639,7 @@ function vSettings(){
     <button class="btn sm pri" onclick="editUser()">+ Přidat</button></div>
     <div id="ulist">${usersList()}</div></div>
   <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Úseky</h2><button class="btn sm pri" onclick="addUsek()">+ Přidat</button></div>
-    <table><tr><th>Kód</th><th>Název</th><th>Přiděluje</th><th>Zpracovatelé</th><th></th></tr>${S.useky.map(u=>`<tr><td><b>${u.code}</b></td><td>${esc(u.name)}</td>
+    <table><tr><th>Kód</th><th>Název / výchozí zmocnění</th><th>Přiděluje</th><th>Zpracovatelé</th><th></th></tr>${S.useky.map(u=>`<tr><td><b>${u.code}</b></td><td>${esc(u.name)}<input type="text" class="zmset" placeholder="Výchozí zmocnění (právní předpis)" value="${esc(u.zmocneni)}" onchange="act(()=>setZmoc('${u.code}',this.value))"></td>
     <td><select onchange="act(()=>setLead('${u.code}',this.value))"><option value="">– řídící případu –</option>${S.users.filter(x=>x.active&&(x.useky.includes(u.code)||x.id===u.lead)).map(x=>`<option value="${x.id}" ${u.lead===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td><td class="small">${candidates(u.code).map(x=>esc(x.name)).join(', ')||'<span class="badge b-warn">nikdo</span>'}</td>
     <td>${used.has(u.code)?'':`<button class="btn sm bad" onclick="act(()=>delUsek('${u.code}'))">Odebrat</button>`}</td></tr>`).join('')}</table></div>
   <div class="card"><h2>Data</h2><div class="row"><button class="btn" onclick="exportAll()">Export evidence (JSON)</button></div>
