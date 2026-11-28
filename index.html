@@ -170,6 +170,7 @@ ol.vc{padding-left:20px;margin:0}ol.vc li{margin-bottom:4px}
 .btn:not(.pri):not(.ok).wait::after{border-color:var(--accent) var(--accent) transparent transparent}
 @keyframes spin{to{transform:rotate(360deg)}}
 #upd{position:sticky;top:0;z-index:40;background:#fff8e1;border-bottom:1px solid #f1e2b0;color:#6d4c00;text-align:center;padding:6px;font-size:13px}#upd .btn{margin-left:8px}
+.cpy{border:0;background:none;color:var(--muted);cursor:pointer;padding:3px;border-radius:5px;display:inline-flex;margin-left:-4px}.cpy:hover{color:var(--accent);background:var(--accent-soft)}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -614,7 +615,7 @@ async function scanCase(cid,local,quiet){const c=getCase(cid);
   await refresh();toast(res.dok?`Nalezeno ID dokumentace ${res.dok}`:`Nalezeno ID záměru ${res.zam}`)}
 function copyTxt(t){navigator.clipboard.writeText(t).then(()=>toast('Zkopírováno: '+t),()=>toast('Kopírování se nezdařilo'))}
 function idBar(c,own){const ba=c.files.some(f=>!f.deleted&&isBA(f.name));if(!c.idDok&&!c.idZam&&!own&&!ba)return '';
-  const item=(l,v)=>`<span class="tl2">${l}</span><code>${esc(v)}</code><button class="btn sm" onclick="copyTxt('${esc(v)}')">Kopírovat</button>`;
+  const item=(l,v)=>`<span class="tl2">${l}</span><code>${esc(v)}</code><button class="cpy" title="Kopírovat" aria-label="Kopírovat" onclick="copyTxt('${esc(v)}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>`;
   return `<div class="idbar">${c.idDok?item('ID dokumentace',c.idDok):'<span class="muted small">ID dokumentace nezjištěno</span>'}
     ${c.idZam?`<span class="idsep"></span>${item('ID záměru',c.idZam)}`:''}<span class="sp"></span>
     ${c.state!=='uzavreno'?`${ba&&(own||!c.idDok)?`<a href="#" class="exa" onclick="act(()=>scanCase('${c.id}',null,false));return false">načíst ze žádosti</a>`:''}${own?`<a href="#" class="exa" onclick="editIds('${c.id}');return false">upravit</a>`:''}`:''}</div>`}
@@ -883,7 +884,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-28T22:05';
+const BUILD='2026-11-28T22:08';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="location.reload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
