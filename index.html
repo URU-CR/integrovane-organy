@@ -141,6 +141,8 @@ table.ut td.code{font-weight:700;width:47.5px}table.ut td.r{text-align:right;whi
 .list .case.open{border:1px solid var(--accent)}
 .zm{display:flex;gap:8px;align-items:center}.zm span{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.zm input{flex:1}
 .zmset{margin-top:5px;font-size:12px;padding:4px 7px}
+.exl{display:flex;gap:14px;font-size:12px}.exl a{color:var(--muted);text-decoration:none}.exl a:hover{color:var(--accent)}
+.tl{font-size:11.5px;font-weight:600;color:var(--muted);margin:2px 0 -6px}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -401,7 +403,7 @@ function submitU(cid,code){const c=getCase(cid),u=getU(c,code),d=u.draft,m=ME();
   <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>submitOk('${cid}','${code}'))">Potvrdit a odeslat</button></div>`)}
 async function submitOk(cid,code){const u=getU(getCase(cid),code);clearTimeout(saveT[code]);await saveDraft(cid,code);
-  const d=u.draft,content={zajmy:d.zajmy,zmocneni:d.zajmy!=='Nejsou dotčeny'?zmoc(u).trim():'',podminky:(d.podminky||'').trim(),oduvodneni:(d.oduvodneni||'').trim()};
+  const d=u.draft,dot=d.zajmy!=='Nejsou dotčeny',content={zajmy:d.zajmy,zmocneni:dot?zmoc(u).trim():'',podminky:(d.podminky||'').trim(),oduvodneni:(d.oduvodneni||'').trim(),upozorneni:dot?(d.upozorneni||'').trim():'',negativni:dot?(d.negativni||'').trim():''};
   await q(sb.from('verze').insert({pripad_id:cid,code,content}));   // jméno, kvalifikaci, čas, číslo verze a otisk doplní databáze
   delete localDraft[cid+code];closeModal();await refresh();toast('Příspěvek odeslán.')}
 async function acceptU(cid,code){const u=getU(getCase(cid),code);await addLog(cid,`${code}: příspěvek přijat`,`verze ${lastV(u).no}`);
@@ -438,9 +440,11 @@ async function downloadDocx(cid){
     if(!v){b+=P('[příspěvek dosud nebyl odeslán]');return}
     b+=P(`Veřejné zájmy: ${v.content.zajmy}`);if(v.content.zmocneni)b+=P(`Zmocnění: ${v.content.zmocneni}`);
     const pod=v.content.podminky.split(/\n+/).filter(Boolean);
-    pod.forEach((p,i)=>b+=P(`${i+1}. ${p.replace(/^\s*\d+[.)]\s*/,'')}`,{num:1,after:60}))});
+    pod.forEach((p,i)=>b+=P(`${i+1}. ${p.replace(/^\s*\d+[.)]\s*/,'')}`,{num:1,after:60}));
+    if(v.content.upozorneni){b+=P('Upozornění:',{before:80});b+=Ps(v.content.upozorneni)}});
   b+=P('II. Odůvodnění',{b:1,sz:24,before:280});
   c.useky.forEach(u=>{const v=lastV(u);if(!v)return;b+=P(`${usekName(u.code)} (${u.code})`,{b:1,before:160});
+    if(v.content.negativni){b+=P('Důvody nesouhlasu:',{before:40});b+=Ps(v.content.negativni)}
     b+=v.content.oduvodneni?Ps(v.content.oduvodneni):P('Veřejné zájmy na tomto úseku nejsou dotčeny.');
     b+=P(`Zpracoval(a): ${v.byName}, ${v.kval}`,{sz:18,before:60})});
   const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${b}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
@@ -568,8 +572,9 @@ function work(c,u){
     return `<div class="work col"><div class="row"><b>${u.code}</b>${u.state==='vraceno'?`<span class="t-bad small">Vráceno: ${esc(ret.reason)}</span>`:''}<span class="sp"></span><span class="saved" id="saved_${u.code}"></span></div>
     <div class="chips">${ZAJMY.map(z=>`<span class="chip sm ${d.zajmy===z?'on':''}" onclick="act(()=>setZajmy('${c.id}','${u.code}','${z}'))">${z}</span>`).join('')}</div>
     ${d.zajmy&&d.zajmy!=='Nejsou dotčeny'?`<label class="zm"><span>Zmocnění</span><input type="text" value="${esc(zmoc(u))}" oninput="draft('${c.id}','${u.code}','zmocneni',this.value)"></label>`:''}
-    ${d.zajmy==='Dotčeny – souhlas s podmínkami'?`<textarea placeholder="Podmínky – každá na samostatný řádek" spellcheck="true" lang="cs" oninput="draft('${c.id}','${u.code}','podminky',this.value)">${esc(d.podminky)}</textarea>`:''}
-    ${d.zajmy&&d.zajmy!=='Nejsou dotčeny'?`<textarea placeholder="Odůvodnění" spellcheck="true" lang="cs" style="min-height:140px" oninput="draft('${c.id}','${u.code}','oduvodneni',this.value)">${esc(d.oduvodneni)}</textarea>`:''}
+    ${d.zajmy==='Dotčeny – souhlas s podmínkami'?`<span class="tl">Podmínky</span><textarea placeholder="Každá podmínka na samostatný řádek" spellcheck="true" lang="cs" oninput="draft('${c.id}','${u.code}','podminky',this.value)">${esc(d.podminky)}</textarea>`:''}
+    ${d.zajmy&&d.zajmy!=='Nejsou dotčeny'?`<span class="tl">Odůvodnění</span><textarea placeholder="Odůvodnění" spellcheck="true" lang="cs" style="min-height:140px" oninput="draft('${c.id}','${u.code}','oduvodneni',this.value)">${esc(d.oduvodneni)}</textarea>`:''}
+    ${d.zajmy&&d.zajmy!=='Nejsou dotčeny'?extras(c,u):''}
     <div class="row"><span class="sp"></span><button class="btn pri sm" ${can?'':'disabled title="Čeká se na potvrzení podkladů ostatními úseky"'} onclick="submitU('${c.id}','${u.code}')">Odeslat</button></div></div>`}
   return ''}
 
@@ -582,6 +587,8 @@ function doplPanel(c,ch){
 
 function versionView(v,u){return `<div class="view">${v.content.zmocneni?`<h4>Zmocnění</h4>${esc(v.content.zmocneni)}`:''}${v.content.podminky?`<h4>Podmínky</h4><div class="pre">${esc(v.content.podminky)}</div>`:''}
   ${v.content.oduvodneni?`<h4>Odůvodnění</h4><div class="pre">${esc(v.content.oduvodneni)}</div>`:''}
+  ${v.content.upozorneni?`<h4>Upozornění</h4><div class="pre">${esc(v.content.upozorneni)}</div>`:''}
+  ${v.content.negativni?`<h4>Negativní důvody</h4><div class="pre">${esc(v.content.negativni)}</div>`:''}
   <div class="small muted" style="margin-top:6px">${esc(v.byName)} · ${fdt(v.at)} · verze ${v.no} · ${esc(v.kval)}</div>
   ${u&&u.returns.length?u.returns.map(r=>`<div class="small t-bad">Vráceno ${fdt(r.at)} (${esc(r.byName)}): ${esc(r.reason)}</div>`).join(''):''}</div>`}
 
@@ -620,6 +627,12 @@ function usersList(){const t=(ui.uq||'').toLowerCase().trim();ui.ug=ui.ug||{};
     const o=t||ui.ug[g.u.id];
     return `<div class="ugrp"><a href="#" class="ftog" style="padding-left:${g.d*14}px" onclick="ui.ug['${g.u.id}']=!ui.ug['${g.u.id}'];$('#ulist').innerHTML=usersList();return false"><span class="car">${o?'▾':'▸'}</span> ${esc(g.u.name)} <span class="muted">(${list.length})</span></a>
     ${o?`<table class="ut" style="margin:4px 0 8px">${list.map(userRow).join('')}</table>`:''}</div>`}).join('')||'<p class="muted">Nic nenalezeno</p>'}
+
+const EXTRA=[['upozorneni','Upozornění'],['negativni','Negativní důvody']];
+function extras(c,u){const d=u.draft,k=c.id+u.code;ui.ex=ui.ex||{};
+  const open=EXTRA.filter(([f])=>ui.ex[k+f]||(d[f]||'').trim()),closed=EXTRA.filter(x=>!open.includes(x));
+  return open.map(([f,t])=>`<span class="tl">${t}</span><textarea placeholder="${t}" spellcheck="true" lang="cs" style="min-height:70px" oninput="draft('${c.id}','${u.code}','${f}',this.value)">${esc(d[f]||'')}</textarea>`).join('')
+   +(closed.length?`<div class="exl">${closed.map(([f,t])=>`<a href="#" onclick="ui.ex['${k+f}']=1;render.force=true;render();return false">+ ${t}</a>`).join('')}</div>`:'')}
 
 /* ---------- nastavení ---------- */
 async function setNast(patch){await q(sb.from('nastaveni').update(patch).eq('id',1));await refresh()}
