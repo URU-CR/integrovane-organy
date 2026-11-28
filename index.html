@@ -169,6 +169,7 @@ ol.vc{padding-left:20px;margin:0}ol.vc li{margin-bottom:4px}
 .btn.wait::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-7px 0 0 -7px;border:2px solid currentColor;border-color:#fff #fff transparent transparent;border-radius:50%;animation:spin .7s linear infinite}
 .btn:not(.pri):not(.ok).wait::after{border-color:var(--accent) var(--accent) transparent transparent}
 @keyframes spin{to{transform:rotate(360deg)}}
+#upd{position:sticky;top:0;z-index:40;background:#fff8e1;border-bottom:1px solid #f1e2b0;color:#6d4c00;text-align:center;padding:6px;font-size:13px}#upd .btn{margin-left:8px}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -879,6 +880,13 @@ function addUsek(){modal(`<h2>Nový úsek</h2><div class="grid2"><label class="f
 async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$('#nu_name').value.trim();if(!c||!n||S.useky.some(x=>x.code===c))return toast('Vyplňte unikátní kód a název.');
   await q(sb.from('useky').insert({code:c,name:n,poradi:S.useky.length+1}));closeModal();await refresh()}
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
+
+/* ---------- hlídání nové verze aplikace ---------- */
+const BUILD='2026-11-28T21:55';
+async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
+  const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
+    d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="location.reload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
+setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
 boot();
 </script>
