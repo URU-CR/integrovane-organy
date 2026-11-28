@@ -162,6 +162,9 @@ ol.vc{padding-left:20px;margin:0}ol.vc li{margin-bottom:4px}
 .rtb{position:absolute;right:6px;top:-25px;border:1px solid var(--line);border-radius:7px;box-shadow:0 2px 8px rgba(0,0,0,.08);visibility:hidden;opacity:0;transition:opacity .12s;z-index:3;background:#fff}
 .rte:focus-within .rtb{visibility:visible;opacity:1}
 .cn{padding-top:8px}.ca{padding-top:2px}
+.idbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 10px;margin:7px 0;flex-wrap:wrap}
+.idbar code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:600;background:var(--accent-soft);color:#173f7d;padding:2px 7px;border-radius:5px;user-select:all}
+.tl2{font-size:11.5px;color:var(--muted);font-weight:600}.idsep{width:1px;height:16px;background:var(--line);margin:0 4px}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -220,7 +223,7 @@ async function reload(){
     users:ucty.map(u=>({id:u.id,name:u.name,email:u.email||'',roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id,utvar:u.utvar})),
     utvary:ut,texty:tx,
     cases:pr.map(p=>({id:p.id,spz:p.spz,cj:p.cj,zamer:p.zamer,misto:p.misto,podano:p.podano,lhuta:p.lhuta,lhutaPrispevky:p.lhuta_prispevky,
-      sentAt:p.sent_at,owner:p.owner,coordinator:p.coordinator,state:p.stav,vsemDO:p.vsem_do,createdAt:p.created_at,closedAt:p.closed_at,
+      sentAt:p.sent_at,idDok:p.id_dokumentace||'',idZam:p.id_zameru||'',owner:p.owner,coordinator:p.coordinator,state:p.stav,vsemDO:p.vsem_do,createdAt:p.created_at,closedAt:p.closed_at,
       files:so.filter(f=>f.pripad_id===p.id).map(f=>({id:f.id,name:f.name,size:f.size,type:f.type,kind:f.kind,path:f.path,at:f.at,by:f.by,deleted:f.deleted_at})),
       vyzvy:vy.filter(v=>v.pripad_id===p.id).map(v=>({id:v.id,datum:v.datum,termin:v.termin,useky:v.useky,doplnenoAt:v.doplneno_at})),
       log:lg.filter(l=>l.pripad_id===p.id).map(l=>({at:l.at,by:l.by,byName:l.by_name,action:l.action,detail:l.detail})),
@@ -331,7 +334,8 @@ function tasksFor(id){
 /* ---------- akce ---------- */
 let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{},co:{},ex:{}};
 function go(name,id){if(name==='case'){view={name:'cases'};open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
-function toggle(id){open=open===id?null:id;if(open)markSeen(open);render.force=true;render()}
+function toggle(id){open=open===id?null:id;if(open){markSeen(open);const c=getCase(open);
+  if(c.owner===me&&!c.idDok&&!scanned[open]&&c.files.some(f=>!f.deleted&&isBA(f.name))){scanned[open]=1;act(()=>scanCase(open,null,true))}}render.force=true;render()}
 let busy=false;
 async function act(fn){if(busy)return;busy=true;document.body.style.cursor='progress';try{await fn()}catch(e){console.error(e)}finally{busy=false;document.body.style.cursor=''}}
 
@@ -355,7 +359,8 @@ async function uploadFiles(cid,list){list=[...list];if(!list.length)return;
   for(const f of list){const id=crypto.randomUUID();const path=`${cid}/${id}-${safeName(f.name)}`;
     await q(sb.storage.from('podklady').upload(path,f,{contentType:f.type||'application/octet-stream'}));
     await q(sb.from('soubory').insert({id,pripad_id:cid,name:f.name,size:f.size,type:f.type,kind,path,by:me}))}
-  await addLog(cid,`Nahrány podklady (${kind.toLowerCase()})`,list.map(f=>f.name).join(', '));await refresh();toast('Podklady nahrány.')}
+  await addLog(cid,`Nahrány podklady (${kind.toLowerCase()})`,list.map(f=>f.name).join(', '));await refresh();toast('Podklady nahrány.');
+  if(list.some(f=>isBA(f.name)))await scanCase(cid,list,false)}
 async function downloadFile(fid,name){const f=S.cases.flatMap(c=>c.files).find(x=>x.id===fid);if(!f||f.deleted)return toast('Soubor už není k dispozici.');
   const b=await fileBlob(f);
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -568,6 +573,48 @@ function H(html,o={}){const d=document.createElement('div');d.innerHTML=sanitize
     else{const r=[];if(c.nodeType===1)runsOf(c,{},r);else if(c.textContent.trim())r.push({t:c.textContent});inl.push(...r)}});
   block(d,0);flush();return x}
 
+/* ---------- žádost z Portálu stavebníka: ID dokumentace ---------- */
+const isBA=n=>/^build\s*ap+l?ication/i.test(n||'');
+let pdfjsP=null;
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+function loadPdfjs(){return pdfjsP??=new Promise((res,rej)=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';
+  s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';res(pdfjsLib)};
+  s.onerror=()=>{pdfjsP=null;rej(new Error('Knihovnu pro čtení PDF se nepodařilo načíst'))};document.head.appendChild(s)})}
+async function fileText(blob,name){
+  if(/\.pdf$/i.test(name)||blob.type==='application/pdf'){const L=await loadPdfjs();
+    const pdf=await L.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;let t='';
+    for(let i=1;i<=Math.min(pdf.numPages,40);i++){const tc=await (await pdf.getPage(i)).getTextContent();t+=tc.items.map(x=>x.str).join(' ')+'\n'}
+    return t}
+  if(/\.(xml|json|txt|html?)$/i.test(name)||/^text\/|json|xml/.test(blob.type))return await blob.text();
+  return ''}
+function findIds(t){t=String(t).replace(/\s+/g,' ');
+  const after=re=>{let m;while((m=re.exec(t))){const w=t.slice(m.index+m[0].length,m.index+m[0].length+60).match(/[A-Z0-9]{6,20}/g)||[];
+    const hit=w.find(x=>/\d/.test(x)&&/[A-Z]/.test(x));if(hit)return hit}return ''};
+  const dok=after(/(ID|identifikátor|identifikace)[\s_\-"]*dokumentace/gi);
+  const zam=((t.match(/ID[\s_\-"]*záměru\W{0,6}(Z\s*\/\s*\d{4}\s*\/\s*\d+)/i)||t.match(/\b(Z\/\d{4}\/\d{3,})\b/)||[])[1]||'').replace(/\s/g,'');
+  return {dok,zam}}
+const scanned={};
+async function scanCase(cid,local,quiet){const c=getCase(cid);
+  const ba=(local?[...local]:c.files.filter(f=>!f.deleted)).filter(f=>isBA(f.name));if(!ba.length)return;
+  const res={dok:'',zam:''};
+  for(const f of ba){try{const r=findIds(await fileText(local?f:await fileBlob(f),f.name));res.dok=res.dok||r.dok;res.zam=res.zam||r.zam}catch(e){console.error(e)}}
+  if(!res.dok&&!res.zam){if(!quiet)toast('V žádosti se ID dokumentace nepodařilo najít.');return}
+  const dok=res.dok||c.idDok,zam=res.zam||c.idZam;if(dok===c.idDok&&zam===c.idZam){if(!quiet)toast('ID dokumentace je aktuální.');return}
+  await q(sb.from('pripady').update({id_dokumentace:dok,id_zameru:zam}).eq('id',cid));
+  await addLog(cid,'Načteno ze žádosti (Portál stavebníka)',[res.dok&&'ID dokumentace '+res.dok,res.zam&&'ID záměru '+res.zam].filter(Boolean).join(', '));
+  await refresh();toast(res.dok?`Nalezeno ID dokumentace ${res.dok}`:`Nalezeno ID záměru ${res.zam}`)}
+function copyTxt(t){navigator.clipboard.writeText(t).then(()=>toast('Zkopírováno: '+t),()=>toast('Kopírování se nezdařilo'))}
+function idBar(c,own){if(!c.idDok&&!c.idZam&&!own)return '';const ba=c.files.some(f=>!f.deleted&&isBA(f.name));
+  const item=(l,v)=>`<span class="tl2">${l}</span><code>${esc(v)}</code><button class="btn sm" onclick="copyTxt('${esc(v)}')">Kopírovat</button>`;
+  return `<div class="idbar">${c.idDok?item('ID dokumentace',c.idDok):'<span class="muted small">ID dokumentace nezjištěno</span>'}
+    ${c.idZam?`<span class="idsep"></span>${item('ID záměru',c.idZam)}`:''}<span class="sp"></span>
+    ${own&&c.state!=='uzavreno'?`${ba?`<a href="#" class="exa" onclick="act(()=>scanCase('${c.id}',null,false));return false">načíst ze žádosti</a>`:''}<a href="#" class="exa" onclick="editIds('${c.id}');return false">upravit</a>`:''}</div>`}
+function editIds(cid){const c=getCase(cid);modal(`<h2>ID z Portálu stavebníka</h2>
+  <div class="grid2"><label class="f"><span>ID dokumentace</span><input id="ei_d" type="text" value="${esc(c.idDok)}"></label><label class="f"><span>ID záměru</span><input id="ei_z" type="text" value="${esc(c.idZam)}" placeholder="Z/2026/…"></label></div>
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(()=>saveIds('${cid}'))">Uložit</button></div>`)}
+async function saveIds(cid){const d=$('#ei_d').value.trim().toUpperCase(),z=$('#ei_z').value.trim();
+  await q(sb.from('pripady').update({id_dokumentace:d,id_zameru:z}).eq('id',cid));await addLog(cid,'Upraveno ID z Portálu stavebníka',[d&&'ID dokumentace '+d,z&&'ID záměru '+z].filter(Boolean).join(', ')||'smazáno');closeModal();await refresh()}
+
 /* ---------- DOCX ---------- */
 function xe(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function P(text,o={}){const r=`<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b?'<w:b/>':''}<w:sz w:val="${o.sz||22}"/></w:rPr>`;
@@ -637,7 +684,7 @@ function row(c,act){const o=open===c.id;
 function panel(c){
   const isOwner=c.owner===me,isMgr=mgr(c)===me,closed=c.state==='uzavreno';
   if(c.state==='priprava')return isOwner?prepPanel(c):'<span class="muted">V přípravě</span>';
-  let h='';
+  let h=idBar(c,isOwner);
   c.useky.filter(u=>u.assignee===me).forEach(u=>h+=work(c,u));
   const ch=c.useky.filter(u=>u.state==='chybi');
   if(isOwner&&ch.length)h+=doplPanel(c,ch);
@@ -651,7 +698,7 @@ function panel(c){
   return h}
 
 function prepPanel(c){const vsem=c.vsemDO!==false;
-  return `${filesLine(c,true)}<div class="acts">
+  return `${idBar(c,true)}${filesLine(c,true)}<div class="acts">
   <label class="chk"><input type="checkbox" ${vsem?'checked':''} onchange="act(()=>setVsem('${c.id}',this.checked))"> Předat všem DO</label>
   ${vsem?'':`<span class="chips">${S.useky.map(u=>`<span class="chip sm ${getU(c,u.code)?'on':''}" title="${esc(u.name)}" onclick="act(()=>toggleUsek('${c.id}','${u.code}'))">${u.code}</span>`).join('')}</span>`}
   <span class="sp"></span><button class="btn pri" ${c.files.length?'':'disabled'} onclick="act(()=>sendCase('${c.id}'))">Předat</button></div>`}
