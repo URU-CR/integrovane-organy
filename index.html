@@ -136,7 +136,7 @@ async function reload(){
     q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id'))]);
   const meRow=ucty.find(u=>u.auth_id===session.user.id);me=meRow&&meRow.active?meRow.id:null;
   const ord=Object.fromEntries(useky.map((u,i)=>[u.code,i]));
-  S={settings:{useCoordinator:!!nast?.use_coordinator,lhutaPrispevatel:nast?.lhuta_prispevatel??15,lhutaVydani:nast?.lhuta_vydani??30},
+  S={settings:{useCoordinator:!!nast?.use_coordinator,lhutaPrispevatel:nast?.lhuta_prispevatel??15,lhutaVydani:nast?.lhuta_vydani??15},
     useky:useky.map(u=>({code:u.code,name:u.name,lead:u.lead,poradi:u.poradi})),
     users:ucty.map(u=>({id:u.id,name:u.name,email:u.email,roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id})),
     cases:pr.map(p=>({id:p.id,spz:p.spz,cj:p.cj,zamer:p.zamer,misto:p.misto,podano:p.podano,lhuta:p.lhuta,lhutaPrispevky:p.lhuta_prispevky,
