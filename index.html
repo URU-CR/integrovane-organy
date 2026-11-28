@@ -302,12 +302,14 @@ async function setCoord(cid,v){await q(sb.from('pripady').update({coordinator:v|
 async function sendCase(cid){const c=getCase(cid);
   if(!c.files.length)return toast('Nejprve nahrajte podklady (žádost a přílohy).');
   const vsem=c.vsemDO!==false;
-  if(vsem){const miss=S.useky.filter(x=>!getU(c,x.code)).map(x=>({pripad_id:cid,code:x.code}));if(miss.length)await q(sb.from('pripad_useky').insert(miss))}
-  const codes=vsem?S.useky.map(x=>x.code):c.useky.map(u=>u.code);
+  const obsazene=S.useky.filter(x=>x.lead||candidates(x.code).length);    // „všem DO“ = úseky, které mají v aplikaci lidi
+  if(vsem){const miss=obsazene.filter(x=>!getU(c,x.code)).map(x=>({pripad_id:cid,code:x.code}));if(miss.length)await q(sb.from('pripad_useky').insert(miss));
+    const navic=c.useky.filter(u=>!obsazene.some(x=>x.code===u.code));for(const u of navic)await q(sb.from('pripad_useky').delete().eq('pripad_id',cid).eq('code',u.code))}
+  const codes=vsem?obsazene.map(x=>x.code):c.useky.map(u=>u.code);
   if(!codes.length)return toast('Vyberte alespoň jeden úsek.');
   const parts=[];
   for(const code of codes){const lead=usekLead(code);let assignee=null;
-    if(!lead){const k=candidates(code);if(k.length===1)assignee=k[0].id}
+    {const k=candidates(code);if(k.length===1&&(!lead||lead===k[0].id))assignee=k[0].id}   // jediný zpracovatel úseku → přidělit rovnou
     await q(sb.from('pripad_useky').update({lead,assignee,stav:assignee?'kontrola':'nepridelen'}).eq('pripad_id',cid).eq('code',code));
     parts.push(code+(assignee?' → '+user(assignee).name:lead?' → přidělí '+user(lead).name:' (přidělí řídící případu)'))}
   await q(sb.from('pripady').update({stav:'kontrola',sent_at:today(),lhuta_prispevky:addDays(today(),S.settings.lhutaPrispevatel)}).eq('id',cid));
@@ -463,7 +465,7 @@ function filesLine(c,canUp){
 
 function usekyTable(c,isMgr,closed){
   return `<table class="ut">${shownU(c).map(u=>{const v=lastV(u),k=assignable(u),key=c.id+u.code,
-    canAssign=(assigner(c,u)===me||isMgr)&&!closed&&['nepridelen','kontrola','chybi','pise'].includes(u.state);
+    canAssign=assigner(c,u)===me&&!closed&&['nepridelen','kontrola','chybi','pise'].includes(u.state);
     return `<tr><td class="code" title="${esc(usekName(u.code))}">${u.code}</td>
     <td>${canAssign?`<select onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">–</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:esc(u.assignee?user(u.assignee).name:'–')}</td>
     <td><span class="badge ${U_TONE[u.state]}" ${u.state==='chybi'?`title="${esc(u.chybi)}"`:''}>${U_ST[u.state]}</span></td>
