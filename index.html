@@ -121,6 +121,9 @@ table.ut td.code{font-weight:700;width:47.5px}table.ut td.r{text-align:right;whi
 #modal .box.wide{max-width:none;width:94vw;height:92vh;display:flex;flex-direction:column;padding:12px}
 .pvbar{display:flex;align-items:center;gap:6px;margin-bottom:9px}.pvname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50%}
 .pvbody{flex:1;display:flex;background:#eef0f3;border-radius:6px;overflow:hidden}.pvbody iframe{flex:1;border:0;background:#fff}
+.pill{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;background:#fde7d0;color:#a14a00;vertical-align:1px}
+.pill::before{content:"●";margin-right:4px;font-size:8px;vertical-align:1px}.pill.f{background:var(--accent);color:#fff}
+.badge.new{background:var(--accent);color:#fff}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -166,13 +169,14 @@ const localDraft={};               // rozepsaný text má přednost před tím, 
 function err(e){console.error(e);const m=e&&(e.message||e.error_description)||String(e);toast('Chyba: '+m);throw e}
 async function q(p){const r=await p;if(r.error)err(r.error);return r.data}
 async function reload(){
-  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg]=await Promise.all([
+  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc]=await Promise.all([
     q(sb.from('ucty').select('*').order('name')),q(sb.from('useky').select('*').order('poradi').order('code')),
     q(sb.from('nastaveni').select('*').maybeSingle()),q(sb.from('pripady').select('*').order('created_at',{ascending:false})),
     q(sb.from('pripad_useky').select('*')),q(sb.from('verze').select('*').order('no')),q(sb.from('vraceni').select('*').order('at')),
-    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id'))]);
+    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id')),q(sb.from('precteno').select('*'))]);
   const meRow=ucty.find(u=>u.auth_id===session.user.id);me=meRow&&meRow.active?meRow.id:null;
   const ord=Object.fromEntries(useky.map((u,i)=>[u.code,i]));
+  SEEN=Object.fromEntries(pc.map(x=>[x.pripad_id,x.seen_at]));
   S={settings:{useCoordinator:!!nast?.use_coordinator,lhutaPrispevatel:nast?.lhuta_prispevatel??15,lhutaVydani:nast?.lhuta_vydani??15},
     useky:useky.map(u=>({code:u.code,name:u.name,lead:u.lead,poradi:u.poradi})),
     users:ucty.map(u=>({id:u.id,name:u.name,email:u.email,roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id})),
@@ -193,9 +197,25 @@ function render(){ // nepřekreslovat pod rukama, když uživatel právě píše
 document.addEventListener('focusout',()=>setTimeout(()=>{if(deferRender){deferRender=false;render()}},0));
 async function refresh(){await reload();render.force=true;render()}
 let rtT;
-function subscribe(){sb.channel('zmeny').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(rtT);rtT=setTimeout(async()=>{await reload();render()},400)}).subscribe()}
+function subscribe(){sb.channel('zmeny').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(rtT);rtT=setTimeout(async()=>{await reload();if(open&&unread(getCase(open)||{log:[]}).length)markSeen(open);render()},400)}).subscribe()}
 async function addLog(cid,action,detail=''){await q(sb.from('log').insert({pripad_id:cid,action,detail}))}
 const safeName=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,'_').slice(-120);
+
+
+/* ---------- novinky od posledního rozbalení ---------- */
+let SEEN={};const prevSeen={};
+const UPLOAD=/^(Nahrány podklady|Podklady doplněny)/;
+function relevant(c,l){if(l.by===me)return false;if(staff())return true;
+  if(UPLOAD.test(l.action)||/^Předáno/.test(l.action))return true;
+  return shownU(c).some(u=>l.action.startsWith(u.code+':')||l.action===`Úsek ${u.code} přidělen`)}
+function unread(c){const t=SEEN[c.id]||'';return (c.log||[]).filter(l=>l.at>t&&relevant(c,l))}
+const plural=n=>n<5?'změny':'změn';
+function pill(c){if(c.state==='uzavreno')return '';const n=unread(c);if(!n.length)return '';
+  const files=n.some(l=>UPLOAD.test(l.action));
+  const t=files?'nové podklady':n.length===1?n[0].action:`${n.length} ${plural(n.length)}`;
+  return `<span class="pill${files?' f':''}" title="${esc(n.map(l=>l.action).join('\n'))}">${esc(t)}</span>`}
+async function markSeen(cid){prevSeen[cid]=prevSeen[cid]??(SEEN[cid]||'');SEEN[cid]=now();
+  const {error}=await sb.from('precteno').upsert({ucet:me,pripad_id:cid,seen_at:SEEN[cid]});if(error)console.error(error)}
 
 /* ---------- přihlášení ---------- */
 function vLogin(msg=''){
@@ -271,7 +291,7 @@ function tasksFor(id){
 /* ---------- akce ---------- */
 let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{}};
 function go(name,id){if(name==='case'){view={name:'cases'};open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
-function toggle(id){open=open===id?null:id;render.force=true;render()}
+function toggle(id){open=open===id?null:id;if(open)markSeen(open);render.force=true;render()}
 let busy=false;
 async function act(fn){if(busy)return;busy=true;document.body.style.cursor='progress';try{await fn()}catch(e){console.error(e)}finally{busy=false;document.body.style.cursor=''}}
 
@@ -438,7 +458,7 @@ function vList(mine){
 function row(c,act){const o=open===c.id;
   const d=c.state==='uzavreno'?fd(c.closedAt):dl(staff()?c.lhuta:c.lhutaPrispevky);
   return `<div class="case${o?' open':''}${act?' act':''}">
-  <div class="head" onclick="toggle('${c.id}')"><span class="nm"><span class="spz">${esc(c.spz)}</span><span class="zam">${esc(c.zamer)}</span></span>
+  <div class="head" onclick="toggle('${c.id}')"><span class="nm"><span class="spz">${esc(c.spz)}${pill(c)}</span><span class="zam">${esc(c.zamer)}</span></span>
     <span class="us">${shownU(c).map(u=>`<span class="dot ${U_TONE[u.state]||''}" title="${u.code}: ${esc(U_ST[u.state]||'')}">${u.code}</span>`).join('')}</span>
     <span class="st">${CASE_ST[c.state]}</span><span class="dl">${d}</span></div>
   ${o?`<div class="body">${panel(c)}</div>`:''}</div>`}
@@ -468,7 +488,8 @@ function prepPanel(c){const vsem=c.vsemDO!==false;
 function filesLine(c,canUp){
   const live=c.files.filter(f=>!f.deleted),rm=c.state==='priprava'&&c.owner===me;
   const mineCheck=c.useky.some(u=>u.assignee===me&&u.state==='kontrola');
-  const o=ui.files[c.id]??(c.state==='priprava'||mineCheck);
+  const hasNew=live.some(f=>f.by!==me&&f.at>(prevSeen[c.id]??''));
+  const o=ui.files[c.id]??(c.state==='priprava'||mineCheck||hasNew);
   return `<div class="fsec"><div class="fhead">
     <a href="#" class="ftog" onclick="ui.files['${c.id}']=!${o};render();return false"><span class="car">${o?'▾':'▸'}</span> Podklady <span class="muted">(${live.length})</span></a>
     <span class="sp"></span>
@@ -476,7 +497,7 @@ function filesLine(c,canUp){
     ${canUp?`<label class="btn sm">+ Nahrát<input type="file" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>
   ${o?`<div class="flist">${c.files.length?c.files.map(f=>f.deleted?`<div class="frow del"><span>${esc(f.name)}</span><span class="small muted">smazáno</span></div>`
     :`<div class="frow"><a href="#" onclick="preview('${c.id}',${live.indexOf(f)});return false">${esc(f.name)}</a>
-      ${f.kind==='Doplnění'?'<span class="badge b-blue">doplnění</span>':''}<span class="sp"></span>
+      ${f.kind==='Doplnění'?'<span class="badge b-blue">doplnění</span>':''}${f.by!==me&&f.at>(prevSeen[c.id]??'')?'<span class="badge new">nové</span>':''}<span class="sp"></span>
       <span class="small muted">${fsize(f.size||0)} · ${fd(f.at)}</span>
       <a href="#" class="ic" title="Stáhnout" onclick="act(()=>downloadFile('${f.id}'));return false">↓</a>
       ${rm?`<a href="#" class="ic x" title="Odebrat" onclick="act(()=>removeFile('${c.id}','${f.id}'));return false">×</a>`:''}</div>`).join('')
