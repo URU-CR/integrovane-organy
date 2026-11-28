@@ -125,6 +125,7 @@ table.ut td.code{font-weight:700;width:47.5px}table.ut td.r{text-align:right;whi
 .pill::before{content:"●";margin-right:4px;font-size:8px;vertical-align:1px}.pill.f{background:var(--accent);color:#fff}
 .badge.new{background:var(--accent);color:#fff}
 .ref{font-weight:400;color:var(--muted);margin-left:8px}.ref::before{content:"· ";}
+.ugrp{padding:3px 0}.ugrp .ftog{display:inline-block;padding:3px 0}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -170,17 +171,18 @@ const localDraft={};               // rozepsaný text má přednost před tím, 
 function err(e){console.error(e);const m=e&&(e.message||e.error_description)||String(e);toast('Chyba: '+m);throw e}
 async function q(p){const r=await p;if(r.error)err(r.error);return r.data}
 async function reload(){
-  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc]=await Promise.all([
+  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc,ut]=await Promise.all([
     q(sb.from('ucty').select('*').order('name')),q(sb.from('useky').select('*').order('poradi').order('code')),
     q(sb.from('nastaveni').select('*').maybeSingle()),q(sb.from('pripady').select('*').order('created_at',{ascending:false})),
     q(sb.from('pripad_useky').select('*')),q(sb.from('verze').select('*').order('no')),q(sb.from('vraceni').select('*').order('at')),
-    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id')),q(sb.from('precteno').select('*'))]);
+    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id')),q(sb.from('precteno').select('*')),q(sb.from('utvary').select('*').order('poradi'))]);
   const meRow=ucty.find(u=>u.auth_id===session.user.id);me=meRow&&meRow.active?meRow.id:null;
   const ord=Object.fromEntries(useky.map((u,i)=>[u.code,i]));
   SEEN=Object.fromEntries(pc.map(x=>[x.pripad_id,x.seen_at]));
   S={settings:{useCoordinator:!!nast?.use_coordinator,lhutaPrispevatel:nast?.lhuta_prispevatel??15,lhutaVydani:nast?.lhuta_vydani??15},
     useky:useky.map(u=>({code:u.code,name:u.name,lead:u.lead,poradi:u.poradi})),
-    users:ucty.map(u=>({id:u.id,name:u.name,email:u.email,roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id})),
+    users:ucty.map(u=>({id:u.id,name:u.name,email:u.email||'',roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id,utvar:u.utvar})),
+    utvary:ut,
     cases:pr.map(p=>({id:p.id,spz:p.spz,cj:p.cj,zamer:p.zamer,misto:p.misto,podano:p.podano,lhuta:p.lhuta,lhutaPrispevky:p.lhuta_prispevky,
       sentAt:p.sent_at,owner:p.owner,coordinator:p.coordinator,state:p.stav,vsemDO:p.vsem_do,createdAt:p.created_at,closedAt:p.closed_at,
       files:so.filter(f=>f.pripad_id===p.id).map(f=>({id:f.id,name:f.name,size:f.size,type:f.type,kind:f.kind,path:f.path,at:f.at,by:f.by,deleted:f.deleted_at})),
@@ -582,6 +584,25 @@ function exportAudit(cid){const c=getCase(cid);
     useky:c.useky.map(u=>({kod:u.code,nazev:usekName(u.code),stav:U_ST[u.state],prijato:u.acceptedAt||null,verze:u.versions,vraceni:u.returns})),vyzvy:c.vyzvy,prubeh:c.log};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`audit_${c.spz.replace(/[^\w.-]+/g,'_')}.json`;a.click()}
 
+
+/* ---------- útvary a seznam uživatelů ---------- */
+function unitTree(){const U=S.utvary||[],out=[];const walk=(pid,d)=>U.filter(u=>(u.parent||null)===pid).forEach(u=>{out.push({u,d});walk(u.id,d+1)});walk(null,0);return out}
+const unitName=id=>((S.utvary||[]).find(u=>u.id===id)||{}).name||'';
+function userRow(u){return `<tr style="${u.active?'':'opacity:.5'}"><td><b>${esc(u.name)}</b><div class="small muted">${esc(u.email)||'<span class="t-warn">bez e-mailu</span>'}</div></td><td class="small">${u.roles.map(r=>ROLE[r]).join(', ')||'–'}</td>
+  <td>${u.useky.map(x=>`<span class="badge">${x}</span>`).join(' ')||'–'}</td><td class="small">${u.roles.includes('prispevatel')&&!u.kval?'<span class="badge b-bad">chybí</span>':esc(u.kval)||'–'}</td>
+  <td>${!u.active?'<span class="badge">neaktivní</span>':!u.email?'<span class="badge">nelze přihlásit</span>':u.linked?'<span class="badge b-ok">aktivní</span>':'<span class="badge b-warn">čeká na 1. přihlášení</span>'}</td>
+  <td class="r"><button class="btn sm" onclick="editUser('${u.id}')">Upravit</button></td></tr>`}
+function usersList(){const t=(ui.uq||'').toLowerCase().trim();ui.ug=ui.ug||{};
+  const match=u=>!t||[u.name,u.email,unitName(u.utvar)].join(' ').toLowerCase().includes(t);
+  const groups=[{u:{id:'',name:'Bez útvaru'},d:0},...unitTree()];
+  const subIds=id=>{const r=[id];(S.utvary||[]).filter(x=>x.parent===id).forEach(x=>r.push(...subIds(x.id)));return r};
+  return groups.map(g=>{const list=S.users.filter(u=>(u.utvar||'')===g.u.id&&match(u));
+    if(!list.length){const ids=g.u.id?subIds(g.u.id):[];if(!S.users.some(u=>ids.includes(u.utvar)&&match(u)))return '';
+      return `<div class="ugrp"><span class="ftog" style="padding-left:${g.d*14}px;color:var(--muted)">${esc(g.u.name)}</span></div>`}
+    const o=t||ui.ug[g.u.id];
+    return `<div class="ugrp"><a href="#" class="ftog" style="padding-left:${g.d*14}px" onclick="ui.ug['${g.u.id}']=!ui.ug['${g.u.id}'];$('#ulist').innerHTML=usersList();return false"><span class="car">${o?'▾':'▸'}</span> ${esc(g.u.name)} <span class="muted">(${list.length})</span></a>
+    ${o?`<table class="ut" style="margin:4px 0 8px">${list.map(userRow).join('')}</table>`:''}</div>`}).join('')||'<p class="muted">Nic nenalezeno</p>'}
+
 /* ---------- nastavení ---------- */
 async function setNast(patch){await q(sb.from('nastaveni').update(patch).eq('id',1));await refresh()}
 async function setLead(code,v){await q(sb.from('useky').update({lead:v||null}).eq('code',code));await refresh()}
@@ -594,31 +615,30 @@ function vSettings(){
     <label class="chip ${st.useCoordinator?'on':''}" style="display:inline-flex;margin-bottom:14px"><input type="checkbox" ${st.useCoordinator?'checked':''} onchange="act(()=>setNast({use_coordinator:this.checked}))"> Používat roli koordinátora</label>
     <div class="grid2" style="max-width:520px"><label class="f"><span>Lhůta pro příspěvky (dní od předání)</span><input type="number" min="1" value="${st.lhutaPrispevatel}" onchange="act(()=>setNast({lhuta_prispevatel:+this.value}))"></label>
     <label class="f"><span>Výchozí lhůta pro vydání (dní od podání)</span><input type="number" min="1" value="${st.lhutaVydani}" onchange="act(()=>setNast({lhuta_vydani:+this.value}))"></label></div></div>
-  <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Uživatelé</h2><button class="btn sm pri" onclick="editUser()">+ Přidat</button></div>
-    <table><tr><th>Jméno</th><th>Role</th><th>Úseky</th><th>Kvalifikace</th><th>Účet</th><th></th></tr>
-    ${S.users.map(u=>`<tr style="${u.active?'':'opacity:.5'}"><td><b>${esc(u.name)}</b><div class="small muted">${esc(u.email)}</div></td><td class="small">${u.roles.map(r=>ROLE[r]).join(', ')||'–'}</td>
-      <td>${u.useky.map(x=>`<span class="badge">${x}</span>`).join(' ')||'–'}</td><td class="small">${u.roles.includes('prispevatel')&&!u.kval?'<span class="badge b-bad">chybí</span>':esc(u.kval)||'–'}</td>
-      <td>${!u.active?'<span class="badge">neaktivní</span>':u.linked?'<span class="badge b-ok">aktivní</span>':'<span class="badge b-warn">čeká na 1. přihlášení</span>'}</td>
-      <td><button class="btn sm" onclick="editUser('${u.id}')">Upravit</button></td></tr>`).join('')}</table></div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Uživatelé <span class="muted small">(${S.users.length})</span></h2>
+    <input type="text" placeholder="Hledat jméno, e-mail, útvar…" value="${esc(ui.uq||'')}" style="width:260px" oninput="ui.uq=this.value;$('#ulist').innerHTML=usersList()">
+    <button class="btn sm pri" onclick="editUser()">+ Přidat</button></div>
+    <div id="ulist">${usersList()}</div></div>
   <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Úseky</h2><button class="btn sm pri" onclick="addUsek()">+ Přidat</button></div>
     <table><tr><th>Kód</th><th>Název</th><th>Přiděluje</th><th>Zpracovatelé</th><th></th></tr>${S.useky.map(u=>`<tr><td><b>${u.code}</b></td><td>${esc(u.name)}</td>
-    <td><select onchange="act(()=>setLead('${u.code}',this.value))"><option value="">– řídící případu –</option>${S.users.filter(x=>x.active).map(x=>`<option value="${x.id}" ${u.lead===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td><td class="small">${candidates(u.code).map(x=>esc(x.name)).join(', ')||'<span class="badge b-warn">nikdo</span>'}</td>
+    <td><select onchange="act(()=>setLead('${u.code}',this.value))"><option value="">– řídící případu –</option>${S.users.filter(x=>x.active&&(x.useky.includes(u.code)||x.id===u.lead)).map(x=>`<option value="${x.id}" ${u.lead===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td><td class="small">${candidates(u.code).map(x=>esc(x.name)).join(', ')||'<span class="badge b-warn">nikdo</span>'}</td>
     <td>${used.has(u.code)?'':`<button class="btn sm bad" onclick="act(()=>delUsek('${u.code}'))">Odebrat</button>`}</td></tr>`).join('')}</table></div>
   <div class="card"><h2>Data</h2><div class="row"><button class="btn" onclick="exportAll()">Export evidence (JSON)</button></div>
 </div>`}
 function editUser(id){const u=id?user(id):{name:'',email:'',roles:[],useky:[],kval:'',active:true};
   modal(`<h2>${id?'Upravit':'Nový'} uživatel</h2>
   <div class="grid2"><label class="f"><span>Jméno a příjmení</span><input id="eu_name" type="text" value="${esc(u.name)}"></label><label class="f"><span>Pracovní e-mail</span><input id="eu_email" type="email" value="${esc(u.email)}" ${id&&u.linked?'disabled title="E-mail už je spojený s přihlášením"':''}></label></div>
+  <label class="f"><span>Útvar</span><select id="eu_utvar"><option value="">– bez útvaru –</option>${unitTree().map(x=>`<option value="${x.u.id}" ${u.utvar===x.u.id?'selected':''}>${'\u00a0\u00a0'.repeat(x.d)}${esc(x.u.name)}</option>`).join('')}</select></label>
   <label class="f"><span>Role</span><div class="chips">${Object.entries(ROLE).map(([k,t])=>`<label class="chip"><input type="checkbox" class="eu_role" value="${k}" ${u.roles.includes(k)?'checked':''}> ${t}</label>`).join('')}</div></label>
   <label class="f"><span>Úseky</span><div class="chips">${S.useky.map(x=>`<label class="chip"><input type="checkbox" class="eu_usek" value="${x.code}" ${u.useky.includes(x.code)?'checked':''}> ${x.code}</label>`).join('')}</div></label>
   <label class="f"><span>Odborná kvalifikace</span><textarea id="eu_kval" style="min-height:60px">${esc(u.kval)}</textarea></label>
   ${id&&id!==me?`<label class="chip" style="display:inline-flex;margin-bottom:12px"><input type="checkbox" id="eu_active" ${u.active?'checked':''}> Účet aktivní</label>`:''}
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(()=>saveUser('${id||''}'))">Uložit</button></div>`)}
 async function saveUser(id){const name=$('#eu_name').value.trim(),email=$('#eu_email').value.trim().toLowerCase();
-  if(!name||!/^\S+@\S+\.\S+$/.test(email))return toast('Vyplňte jméno a platný e-mail.');
-  const d={name,roles:[...document.querySelectorAll('.eu_role:checked')].map(x=>x.value),useky:[...document.querySelectorAll('.eu_usek:checked')].map(x=>x.value),kval:$('#eu_kval').value.trim()};
+  if(!name||(email&&!/^\S+@\S+\.\S+$/.test(email)))return toast('Vyplňte jméno a platný e-mail.');
+  const d={name,roles:[...document.querySelectorAll('.eu_role:checked')].map(x=>x.value),useky:[...document.querySelectorAll('.eu_usek:checked')].map(x=>x.value),kval:$('#eu_kval').value.trim(),utvar:$('#eu_utvar').value||null};
   if($('#eu_active'))d.active=$('#eu_active').checked;
-  if(id){if(!$('#eu_email').disabled)d.email=email;await q(sb.from('ucty').update(d).eq('id',id))}else await q(sb.from('ucty').insert({...d,email}));
+  if(id){if(!$('#eu_email').disabled)d.email=email||null;await q(sb.from('ucty').update(d).eq('id',id))}else await q(sb.from('ucty').insert({...d,email:email||null}));
   closeModal();await refresh()}
 function addUsek(){modal(`<h2>Nový úsek</h2><div class="grid2"><label class="f"><span>Kód</span><input id="nu_code" type="text" maxlength="6"></label><label class="f"><span>Název</span><input id="nu_name" type="text"></label></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(addUsekOk)">Přidat</button></div>`)}
