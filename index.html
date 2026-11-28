@@ -113,6 +113,14 @@ table.ut td.code{font-weight:700;width:47.5px}table.ut td.r{text-align:right;whi
 .hist{font-size:11px;margin:8.5px 0 0;padding-left:15.5px}.hist li{margin-bottom:3px}
 #modal .box textarea{margin-bottom:10px}
 @media(max-width:820px){.case .head{grid-template-columns:1fr auto}.case .nm{grid-column:1/-1}.case .us,.case .st{display:none}}
+.fsec{background:#fff;border:1px solid var(--line);border-radius:7px;margin:7px 0}
+.fhead{display:flex;align-items:center;gap:6px;padding:6px 9px}.ftog{text-decoration:none;color:var(--text);font-weight:600}.car{display:inline-block;width:10px;color:var(--muted)}
+.flist{border-top:1px solid var(--line);max-height:320px;overflow:auto}
+.frow{display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--line);font-size:12.5px}.frow:last-child{border-bottom:0}
+.frow a{text-decoration:none}.frow .ic{color:var(--muted);font-size:14px;padding:0 3px}.frow .ic:hover{color:var(--accent)}.frow .x:hover{color:var(--bad)}.frow.del{color:var(--muted);text-decoration:line-through}
+#modal .box.wide{max-width:none;width:94vw;height:92vh;display:flex;flex-direction:column;padding:12px}
+.pvbar{display:flex;align-items:center;gap:6px;margin-bottom:9px}.pvname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50%}
+.pvbody{flex:1;display:flex;background:#eef0f3;border-radius:6px;overflow:hidden}.pvbody iframe{flex:1;border:0;background:#fff}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -261,7 +269,7 @@ function tasksFor(id){
 }
 
 /* ---------- akce ---------- */
-let view={name:'cases'},open=null; const ui={open:{},hist:{}};
+let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{}};
 function go(name,id){if(name==='case'){view={name:'cases'};open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
 function toggle(id){open=open===id?null:id;render.force=true;render()}
 let busy=false;
@@ -289,7 +297,7 @@ async function uploadFiles(cid,list){list=[...list];if(!list.length)return;
     await q(sb.from('soubory').insert({id,pripad_id:cid,name:f.name,size:f.size,type:f.type,kind,path,by:me}))}
   await addLog(cid,`Nahrány podklady (${kind.toLowerCase()})`,list.map(f=>f.name).join(', '));await refresh();toast('Podklady nahrány.')}
 async function downloadFile(fid,name){const f=S.cases.flatMap(c=>c.files).find(x=>x.id===fid);if(!f||f.deleted)return toast('Soubor už není k dispozici.');
-  const b=await q(sb.storage.from('podklady').download(f.path));
+  const b=await fileBlob(f);
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 async function removeFile(cid,fid){const f=getCase(cid).files.find(x=>x.id===fid);
   await q(sb.storage.from('podklady').remove([f.path]));await q(sb.from('soubory').delete().eq('id',fid));await addLog(cid,'Odebrán podklad',f.name);await refresh()}
@@ -458,10 +466,48 @@ function prepPanel(c){const vsem=c.vsemDO!==false;
   <span class="sp"></span><button class="btn pri" ${c.files.length?'':'disabled'} onclick="act(()=>sendCase('${c.id}'))">Předat</button></div>`}
 
 function filesLine(c,canUp){
-  const rm=c.state==='priprava'&&c.owner===me;
-  return `<div class="files">${c.files.map(f=>f.deleted?`<span class="file del">${esc(f.name)}</span>`
-    :`<span class="file"><a href="#" onclick="act(()=>downloadFile('${f.id}'));return false">${esc(f.name)}</a>${f.kind==='Doplnění'?' <span class="badge b-blue">doplnění</span>':''}${rm?`<a href="#" class="x" title="Odebrat" onclick="act(()=>removeFile('${c.id}','${f.id}'));return false">×</a>`:''}</span>`).join('')}
-    ${canUp?`<label class="btn sm">+ Podklady<input type="file" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>`}
+  const live=c.files.filter(f=>!f.deleted),rm=c.state==='priprava'&&c.owner===me;
+  const mineCheck=c.useky.some(u=>u.assignee===me&&u.state==='kontrola');
+  const o=ui.files[c.id]??(c.state==='priprava'||mineCheck);
+  return `<div class="fsec"><div class="fhead">
+    <a href="#" class="ftog" onclick="ui.files['${c.id}']=!${o};render();return false"><span class="car">${o?'▾':'▸'}</span> Podklady <span class="muted">(${live.length})</span></a>
+    <span class="sp"></span>
+    ${live.length?`<button class="btn sm" onclick="preview('${c.id}',0)">Náhled</button><button class="btn sm" onclick="act(()=>downloadAll('${c.id}'))">Stáhnout vše</button>`:''}
+    ${canUp?`<label class="btn sm">+ Nahrát<input type="file" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>
+  ${o?`<div class="flist">${c.files.length?c.files.map(f=>f.deleted?`<div class="frow del"><span>${esc(f.name)}</span><span class="small muted">smazáno</span></div>`
+    :`<div class="frow"><a href="#" onclick="preview('${c.id}',${live.indexOf(f)});return false">${esc(f.name)}</a>
+      ${f.kind==='Doplnění'?'<span class="badge b-blue">doplnění</span>':''}<span class="sp"></span>
+      <span class="small muted">${fsize(f.size||0)} · ${fd(f.at)}</span>
+      <a href="#" class="ic" title="Stáhnout" onclick="act(()=>downloadFile('${f.id}'));return false">↓</a>
+      ${rm?`<a href="#" class="ic x" title="Odebrat" onclick="act(()=>removeFile('${c.id}','${f.id}'));return false">×</a>`:''}</div>`).join('')
+    :'<div class="frow muted">Žádné podklady</div>'}</div>`:''}</div>`}
+
+/* stažení a náhled podkladů */
+const blobCache={};
+async function fileBlob(f){if(!blobCache[f.id])blobCache[f.id]=await q(sb.storage.from('podklady').download(f.path));return blobCache[f.id]}
+async function downloadAll(cid){const c=getCase(cid),live=c.files.filter(f=>!f.deleted);if(!live.length)return;
+  if(!window.JSZip)return toast('Knihovnu pro ZIP se nepodařilo načíst.');
+  toast(`Stahuji ${live.length} souborů…`);const z=new JSZip(),used={};
+  for(const f of live){let n=f.name;if(used[n]){const i=n.lastIndexOf('.');n=i>0?`${n.slice(0,i)} (${used[f.name]})${n.slice(i)}`:`${n} (${used[f.name]})`}used[f.name]=(used[f.name]||1)+1;z.file(n,await fileBlob(f))}
+  const b=await z.generateAsync({type:'blob'});const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download=`podklady_${c.spz.replace(/[^\w.-]+/g,'_')}.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+let pv=null;
+const canShow=f=>/pdf|image\/|text\//.test(f.type||'')||/\.(pdf|png|jpe?g|gif|webp|txt)$/i.test(f.name);
+async function preview(cid,i){const c=getCase(cid),live=c.files.filter(f=>!f.deleted);if(!live.length)return;
+  i=(i+live.length)%live.length;const f=live[i];pv={cid,i};
+  const nav=`<div class="pvbar"><b class="pvname">${esc(f.name)}</b><span class="muted small">${i+1} / ${live.length}</span><span class="sp"></span>
+    <button class="btn sm" onclick="preview('${cid}',${i-1})" ${live.length<2?'disabled':''}>‹ Předchozí</button>
+    <button class="btn sm" onclick="preview('${cid}',${i+1})" ${live.length<2?'disabled':''}>Další ›</button>
+    <button class="btn sm" onclick="act(()=>downloadFile('${f.id}'))">Stáhnout</button><button class="btn sm" onclick="closePreview()">Zavřít</button></div>`;
+  $('#modal').innerHTML=`<div class="bg" onclick="if(event.target===this)closePreview()"><div class="box wide">${nav}<div class="pvbody"><div class="muted" style="margin:auto">Načítám…</div></div></div></div>`;
+  if(!canShow(f)){$('.pvbody').innerHTML=`<div style="margin:auto;text-align:center" class="muted">Náhled tohoto typu souboru není k dispozici.<br><br><button class="btn" onclick="act(()=>downloadFile('${f.id}'))">Stáhnout</button></div>`;return}
+  try{let b=await fileBlob(f);if(!pv||pv.cid!==cid||pv.i!==i)return;
+    if(/\.pdf$/i.test(f.name)&&b.type!=='application/pdf')b=new Blob([b],{type:'application/pdf'});
+    const url=URL.createObjectURL(b);
+    $('.pvbody').innerHTML=/image\//.test(b.type)||/\.(png|jpe?g|gif|webp)$/i.test(f.name)?`<img src="${url}" style="max-width:100%;max-height:100%;margin:auto">`:`<iframe src="${url}"></iframe>`}
+  catch(e){$('.pvbody').innerHTML='<div class="muted" style="margin:auto">Soubor se nepodařilo načíst.</div>'}}
+function closePreview(){pv=null;closeModal()}
+document.addEventListener('keydown',e=>{if(!pv)return;if(e.key==='Escape')closePreview();if(e.key==='ArrowRight')preview(pv.cid,pv.i+1);if(e.key==='ArrowLeft')preview(pv.cid,pv.i-1)});
 
 function usekyTable(c,isMgr,closed){
   return `<table class="ut">${shownU(c).map(u=>{const v=lastV(u),k=assignable(u),key=c.id+u.code,
