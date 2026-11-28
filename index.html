@@ -412,7 +412,7 @@ function renderNow(){
   const mine=new Set(tasksFor(me).map(t=>t.c.id));
   $('#app').innerHTML=`<div class="top"><div class="in">
     <div class="brand" style="cursor:pointer" onclick="go('cases')">Integrované orgány</div><span class="sp"></span>
-    ${has('admin')?`<button class="lnk ${view.name==='settings'?'on':''}" onclick="go('settings')">Nastavení</button>`:''}
+    ${has('admin')?`<button class="lnk ${view.name!=='settings'?'on':''}" onclick="go('cases')">Případy</button><button class="lnk ${view.name==='settings'?'on':''}" onclick="go('settings')">Nastavení</button>`:''}
     <span class="small muted">${esc(ME().name)}</span><button class="lnk" onclick="logout()">Odhlásit</button></div></div>
   <main>${view.name==='settings'?vSettings():view.name==='audit'?vAudit():vList(mine)}</main>`}
 
