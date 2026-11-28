@@ -165,6 +165,10 @@ ol.vc{padding-left:20px;margin:0}ol.vc li{margin-bottom:4px}
 .idbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 10px;margin:7px 0;flex-wrap:wrap}
 .idbar code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:600;background:var(--accent-soft);color:#173f7d;padding:2px 7px;border-radius:5px;user-select:all}
 .tl2{font-size:11.5px;color:var(--muted);font-weight:600}.idsep{width:1px;height:16px;background:var(--line);margin:0 4px}
+.btn.wait{position:relative;color:transparent!important;pointer-events:none}
+.btn.wait::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-7px 0 0 -7px;border:2px solid currentColor;border-color:#fff #fff transparent transparent;border-radius:50%;animation:spin .7s linear infinite}
+.btn:not(.pri):not(.ok).wait::after{border-color:var(--accent) var(--accent) transparent transparent}
+@keyframes spin{to{transform:rotate(360deg)}}
 @media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
@@ -337,7 +341,10 @@ function go(name,id){if(name==='case'){view={name:'cases'};open=id}else view={na
 function toggle(id){open=open===id?null:id;if(open){markSeen(open);const c=getCase(open);
   if(c.owner===me&&!c.idDok&&!scanned[open]&&c.files.some(f=>!f.deleted&&isBA(f.name))){scanned[open]=1;act(()=>scanCase(open,null,true))}}render.force=true;render()}
 let busy=false;
-async function act(fn){if(busy)return;busy=true;document.body.style.cursor='progress';try{await fn()}catch(e){console.error(e)}finally{busy=false;document.body.style.cursor=''}}
+async function act(fn){if(busy)return;busy=true;
+  const ev=window.event,b=ev&&ev.target&&ev.target.closest?ev.target.closest('button,.btn'):null;   // okamžitá odezva tlačítka
+  if(b)b.classList.add('wait');document.body.style.cursor='progress';
+  try{await fn()}catch(e){console.error(e)}finally{busy=false;document.body.style.cursor='';if(b)b.classList.remove('wait')}}
 
 function newCase(){
   modal(`<h2>Nový případ</h2>
@@ -377,14 +384,14 @@ async function sendCase(cid){const c=getCase(cid);
   const vsem=c.vsemDO!==false;
   const obsazene=S.useky.filter(x=>x.lead||candidates(x.code).length);    // „všem DO“ = úseky, které mají v aplikaci lidi
   if(vsem){const miss=obsazene.filter(x=>!getU(c,x.code)).map(x=>({pripad_id:cid,code:x.code}));if(miss.length)await q(sb.from('pripad_useky').insert(miss));
-    const navic=c.useky.filter(u=>!obsazene.some(x=>x.code===u.code));for(const u of navic)await q(sb.from('pripad_useky').delete().eq('pripad_id',cid).eq('code',u.code))}
+    const navic=c.useky.filter(u=>!obsazene.some(x=>x.code===u.code));await Promise.all(navic.map(u=>q(sb.from('pripad_useky').delete().eq('pripad_id',cid).eq('code',u.code))))}
   const codes=vsem?obsazene.map(x=>x.code):c.useky.map(u=>u.code);
   if(!codes.length)return toast('Vyberte alespoň jeden úsek.');
   const parts=[];
-  for(const code of codes){const lead=usekLead(code);let assignee=null;
+  await Promise.all(codes.map(code=>{const lead=usekLead(code);let assignee=null;
     {const k=candidates(code);if(k.length===1&&(!lead||lead===k[0].id))assignee=k[0].id}   // jediný zpracovatel úseku → přidělit rovnou
-    await q(sb.from('pripad_useky').update({lead,assignee,stav:assignee?'kontrola':'nepridelen'}).eq('pripad_id',cid).eq('code',code));
-    parts.push(code+(assignee?' → '+user(assignee).name:lead?' → přidělí '+user(lead).name:' (přidělí řídící případu)'))}
+    parts.push(code+(assignee?' → '+user(assignee).name:lead?' → přidělí '+user(lead).name:' (přidělí řídící případu)'));
+    return q(sb.from('pripad_useky').update({lead,assignee,stav:assignee?'kontrola':'nepridelen'}).eq('pripad_id',cid).eq('code',code))}));
   await q(sb.from('pripady').update({stav:'kontrola',sent_at:today(),lhuta_prispevky:addDays(today(),S.settings.lhutaPrispevatel)}).eq('id',cid));
   await addLog(cid,vsem?'Předáno všem dotčeným orgánům':'Předáno vybraným dotčeným orgánům',parts.join('; '));
   await reload();toast(`Předáno ${codes.length} úsekům.`);open=null;go('cases')}
