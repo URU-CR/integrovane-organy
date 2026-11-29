@@ -122,6 +122,7 @@ td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .s-dark{background:var(--primary-dark);color:#fff;font-weight:600}
 .s-dsh{background:var(--surface);border:1px dashed var(--neutral);color:var(--text-muted)}
 .ka{color:var(--dopl);font-weight:600}
+.srt{background:none;border:0;padding:4px 0;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:2px;color:var(--text)}.srt .ar{font-size:9px;color:var(--button-border);line-height:1}.srt .ar.a{color:var(--primary)}.srt:hover .ar{color:var(--text-soft)}.srt:hover .ar.a{color:var(--primary)}
 .kd{color:#fff;background:var(--dopl);font-weight:600;padding:0 6px}
 .vbtn{white-space:nowrap;margin-right:4px}
 .pill{display:inline-block;margin-left:8px;padding:0 6px;font-size:11px;font-weight:600;background:var(--primary);color:#fff;vertical-align:1px}
@@ -753,7 +754,7 @@ function matrixCols(){const used=new Set(visibleCases().flatMap(c=>shownU(c).map
   return S.useky.filter(u=>used.has(u.code)||(staff()?(u.lead||candidates(u.code).length):ME().useky.includes(u.code))).map(u=>u.code)}
 const LEGEND=[['Průběh',['nepr','prub']],['Posouzení podkladů',['ok','dopl']],['Věcné posouzení',['souhlas','podm','nes']],['Konečné bez věcného posouzení',['nedot','ext']]];
 /* hledání a filtry */
-const F0={q:'',st:[],lh:'',bez:[],vys:[],who:'',nov:false};
+const F0={q:'',st:[],lh:'',bez:[],vys:[],who:'',nov:false,sort:'',dir:1};
 let FL=(()=>{try{return {...F0,...JSON.parse(localStorage.getItem('io-filtry')||'{}')}}catch(e){return {...F0}}})();
 function saveF(){try{localStorage.setItem('io-filtry',JSON.stringify(FL))}catch(e){}}
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -773,7 +774,8 @@ function passF(c){const sh=shownU(c);
   return true}
 function setF(k,v,multi){if(multi){const a=FL[k];FL[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}else FL[k]=FL[k]===v?(typeof v==='boolean'?false:''):v;
   saveF();render.force=true;render()}
-function clearF(){FL={...F0};saveF();render.force=true;render()}
+function setSort(k){if(FL.sort!==k){FL.sort=k;FL.dir=1}else if(FL.dir>0)FL.dir=-1;else{FL.sort='';FL.dir=1}saveF();render.force=true;render()}
+function clearF(){FL={...F0,sort:FL.sort,dir:FL.dir};saveF();render.force=true;render()}
 function onSearch(v){FL.q=v;saveF();const w=$('#mxw');if(w)w.innerHTML=matrixHtml();const b=$('#fbtn');if(b)b.outerHTML=fBtn()}
 const fBtn=()=>`<button id="fbtn" class="btn ${fCount()?'on':''}" aria-expanded="${!!ui.fo}" onclick="ui.fo=!ui.fo;render.force=true;render()">Filtry${fCount()?` (${fCount()})`:''}</button>`;
 const LH={po:'po lhůtě','3':'do 3 dnů','7':'do 7 dnů'};
@@ -800,12 +802,16 @@ function activeChips(){const L=[];const x=(t,fn)=>L.push(`<button class="chip sm
   return L.join('')}
 function matrixHtml(){
   const lt=c=>{const l=lhutaOf(c);return l.d||l.od||'9999'};
-  const all=tabCases(ui.tab),list=all.filter(passF).sort((a,b)=>ui.tab==='done'?((b.closedAt||'')>(a.closedAt||'')?1:-1):(onMove(b)-onMove(a))||(lt(a)<lt(b)?-1:lt(a)>lt(b)?1:0));
+  const so=Object.keys(CASE_ST),cmp=(x,y)=>x<y?-1:x>y?1:0;
+  const all=tabCases(ui.tab),list=all.filter(passF).sort((a,b)=>FL.sort==='lh'?FL.dir*cmp(lt(a),lt(b))||cmp(so.indexOf(a.state),so.indexOf(b.state))
+    :FL.sort==='st'?FL.dir*cmp(so.indexOf(a.state),so.indexOf(b.state))||cmp(lt(a),lt(b))
+    :ui.tab==='done'?((b.closedAt||'')>(a.closedAt||'')?1:-1):(onMove(b)-onMove(a))||cmp(lt(a),lt(b)));
+  const sh=(k,t)=>`<span><button class="srt ${FL.sort===k?'on':''}" onclick="setSort('${k}')" aria-label="Řadit podle: ${t}${FL.sort===k?(FL.dir>0?', vzestupně':', sestupně'):''}">${t}<span class="ar ${FL.sort===k&&FL.dir>0?'a':''}">▲</span><span class="ar ${FL.sort===k&&FL.dir<0?'a':''}">▼</span></button></span>`;
   const cols=matrixCols(),tmpl=`minmax(260px,1fr) 160px 180px ${cols.map(()=>'44px').join(' ')} 44px`;
   const mw=260+160+180+cols.length*44+44+120,filt=FL.q||fCount();
   const info=filt?`<div class="finfo">Zobrazeno ${list.length} z ${all.length}${!ui.fo?activeChips():''}<button class="lb m" onclick="clearF()">zrušit filtry</button></div>`:'';
   return info+(list.length?`<div class="mx"><div class="mxin" style="--cols:${tmpl};--mw:${Math.max(mw,ui.tab==='done'?0:1080)}px">
-    <div class="mh" role="row"><span style="padding-left:20px">Případ</span><span>Běžící lhůta</span><span>Stav</span>${cols.map(k=>`<span class="c" title="${esc(usekName(k))}">${k}</span>`).join('')}<span></span></div>
+    <div class="mh" role="row"><span style="padding-left:20px">Případ</span>${sh('lh','Běžící lhůta')}${sh('st','Stav')}${cols.map(k=>`<span class="c" title="${esc(usekName(k))}">${k}</span>`).join('')}<span></span></div>
     ${list.map(c=>row(c,cols)).join('')}</div></div>`
   :`<div class="mx"><div class="empty">${filt&&all.length?'Filtrům neodpovídá žádný případ.':ui.tab==='done'?'Žádné uzavřené ani zastavené případy.':ui.tab==='mine'?'Nic na vás nečeká.':'Žádné otevřené případy.'}
      ${!filt&&ui.tab==='open'&&has('urednik')?`<div style="margin-top:14px"><button class="btn pri" onclick="newCase()">Založit případ</button></div>`:''}</div></div>`)}
@@ -1111,7 +1117,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T16:15';
+const BUILD='2026-11-29T16:25';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
