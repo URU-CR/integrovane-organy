@@ -39,6 +39,7 @@ function symOf(c,u){if(c.state==='v_priprave')return null;
   if(u.state==='postoupeno')return 'ext';
   const v=lastV(u);
   if(done(u)&&v&&!u.zmena)return ZK[v.content.zajmy]||'souhlas';
+  if(u.state==='kontrola'&&u.podklady==='doplneno')return 'dopl';
   if(u.state==='nepridelen'||(u.state==='kontrola'&&!u.zahajeno))return 'nepr';
   if(u.state==='chybi')return 'dopl';
   if(u.podklady==='ok'&&ROUND1.includes(c.state))return 'ok';

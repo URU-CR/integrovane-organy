@@ -53,7 +53,7 @@ function doActions(c){return c.useky.filter(u=>actFor(c,u)).map(u=>{const w=forW
     return ''}).join('')}
 function resultText(c,u){const s=symOf(c,u);
   if(!s)return '';if(u.state==='nepridelen')return 'nepřiděleno';if(u.zmena&&done(u))return 'nové podklady, čeká na zpracovatele';
-  if(u.state==='kontrola'&&u.podklady==='doplneno')return 'posuzuje doplněné podklady';
+  if(u.state==='kontrola'&&u.podklady==='doplneno')return 'doplněno, čeká na posouzení';
   if(u.state==='kontrola'&&!u.zahajeno)return 'nezahájeno';
   if(u.state==='kontrola')return 'posuzuje podklady';
   if(u.state==='vraceno')return 'vráceno k dopracování';
