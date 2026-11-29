@@ -122,6 +122,9 @@ td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .s-dark{background:var(--primary-dark);color:#fff;font-weight:600}
 .s-dsh{background:var(--surface);border:1px dashed var(--neutral);color:var(--text-muted)}
 .ka{color:var(--dopl);font-weight:600}
+.others{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin-top:10px}.others .tl{margin-right:8px}
+.oth{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid transparent;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--text-muted)}
+button.oth{cursor:pointer;border-color:var(--line);background:var(--surface)}button.oth:hover{border-color:var(--primary)}button.oth.sel{border-color:var(--primary);background:var(--primary-tint)}
 .pre{white-space:pre-wrap;margin-top:4px}
 .srt{background:none;border:0;padding:4px 0;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:2px;color:var(--text)}.srt .ar{font-size:9px;color:var(--button-border);line-height:1}.srt .ar.a{color:var(--primary)}.srt:hover .ar{color:var(--text-soft)}.srt:hover .ar.a{color:var(--primary)}
 .kd{color:#fff;background:var(--dopl);font-weight:600;padding:0 6px}
@@ -924,10 +927,18 @@ function ugrid(c){const closed=!isOpenC(c);
   ${shownU(c).filter(u=>ui.open[c.id+u.code+'_q']&&u.state==='chybi').map(u=>`<div class="view"><b>${u.code} – ${esc(usekName(u.code))}: požadavek na doplnění</b><div class="pre">${esc(u.chybi)}</div></div>`).join('')}
   ${shownU(c).filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span>
     ${canMgr(c)&&done(u)&&!closed?`<button class="btn sm" onclick="returnU('${c.id}','${u.code}')">Vrátit k dopracování</button>`:''}</div>${versionInner(lastV(u),u)}</div>`).join('')}`}
+function othersStrip(c){if(canMgr(c))return '';const O=c.useky.filter(u=>!mineU(c,u));if(!O.length)return '';
+  return `<div class="others"><span class="tl">Ostatní úseky</span>${O.map(u=>{const s=symOf(c,u),v=lastV(u),key=c.id+u.code,
+      t=`${u.code}: ${resultText(c,u)||'v přípravě'}${u.assignee?' – '+user(u.assignee).name:''}`,
+      inner=`${sym(s||'nepr',t)}<span>${u.code}</span>`;
+    return v&&(done(u)||u.state==='postoupeno')?`<button class="oth on${ui.open[key]?' sel':''}" title="${esc(t)} – kliknutím zobrazíte vyjádření" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${inner}</button>`
+      :`<span class="oth" title="${esc(t)}">${inner}</span>`}).join('')}</div>
+  ${O.filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span><button class="lb m" onclick="ui.open['${c.id+u.code}']=false;render.force=true;render()">skrýt</button></div>${versionInner(lastV(u),u)}</div>`).join('')}`}
 function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
   const fo=ui.files[c.id]??(c.state==='v_priprave'||c.useky.some(u=>actFor(c,u)&&u.state==='kontrola')||c.files.some(f=>f.by!==me&&!f.deleted&&f.at>(prevSeen[c.id]??'')));
   return `<div class="meta1">${metaLine(c)}</div>
     ${c.state==='v_priprave'&&!shownU(c).length?'':ugrid(c)}
+    ${othersStrip(c)}
     ${filesPanel(c,isOwner&&isOpenC(c),fo)}
     ${nt||acts?`<div class="todo${canMgr(c)&&chybiCodes(c).length?' warn':''}">${nt?`<p class="next">${esc(nt)}</p>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div>`:''}
     ${doActions(c)}
@@ -1138,7 +1149,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T17:05';
+const BUILD='2026-11-29T17:20';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
