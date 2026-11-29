@@ -480,7 +480,13 @@ function draft(cid,code,field,val){const u=getU(getCase(cid),code);u.draft={...u
 async function saveDraft(cid,code){const d=localDraft[cid+code];if(!d)return;
   const {error}=await sb.from('pripad_useky').update({draft:cleanDraft(d),draft_at:now()}).eq('pripad_id',cid).eq('code',code);
   const s=$('#saved_'+code);if(s)s.textContent=error?'Uložení selhalo – zkuste to znovu':'Uloženo '+new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}
-async function setZajmy(cid,code,val){draft(cid,code,'zajmy',val);clearTimeout(saveT[code]);await saveDraft(cid,code);render.force=true;render()}
+function autoOduv(code,z){const base=code==='HYG'?'Předložená žádost k výše uvedené stavbě je v souladu se zájmy chráněnými orgánem ochrany veřejného zdraví.'
+    :`Předložená žádost k výše uvedené stavbě je v souladu se zájmy chráněnými na úseku ${usekName(code).toLowerCase()}.`;
+  return z==='Dotčeny – souhlas'?`<p>${base}</p>`:z==='Dotčeny – souhlas s podmínkami'?`<p>${base} Souhlas se váže na splnění stanovených podmínek.</p>`:''}
+async function setZajmy(cid,code,val){const u=getU(getCase(cid),code),cur=u.draft.oduvodneni||'',
+    autos=['Dotčeny – souhlas','Dotčeny – souhlas s podmínkami'].map(z=>autoOduv(code,z));
+  if(!htmlText(cur)||autos.includes(cur))draft(cid,code,'oduvodneni',autoOduv(code,val));
+  draft(cid,code,'zajmy',val);clearTimeout(saveT[code]);await saveDraft(cid,code);render.force=true;render()}
 function submitU(cid,code){const c=getCase(cid),u=getU(c,code),d=u.draft,m=ME();
   if(!KZ[ZK[d.zajmy]])return toast('Zvolte výsledek věcného posouzení.');
   const dot=d.zajmy!=='Nejsou dotčeny',podm=d.zajmy==='Dotčeny – souhlas s podmínkami';
@@ -488,7 +494,7 @@ function submitU(cid,code){const c=getCase(cid),u=getU(c,code),d=u.draft,m=ME();
   const parts=dot?[d.oduvodneni,d.upozorneni,d.negativni,...(podm?(d.podminky||[]).flatMap(p=>[p.text,p.oduv]):[])]:[];
   if(parts.some(hasHoles))return toast('Doplňte žlutě vyznačená místa ([…]).');
   if(d.zajmy!=='Nejsou dotčeny'&&!zmoc(u).trim())return toast('Uveďte zmocnění (právní předpis).');
-  if(dot&&!htmlText(d.oduvodneni))return toast('Doplňte odůvodnění.');
+  if(dot&&!htmlText(d.oduvodneni))return toast('Doplňte odůvodnění vyjádření (odůvodnění podmínek ho nenahrazuje).');
   if(!m.kval)return modal(`<h2>Chybí kvalifikace</h2><p>U vašeho účtu není vyplněna odborná kvalifikace. Požádejte správce o doplnění.</p><div class="row"><span class="sp"></span><button class="btn pri" onclick="closeModal()">Rozumím</button></div>`);
   modal(`<h2>Odeslat vyjádření – ${esc(usekName(code))}</h2>
   <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
@@ -556,7 +562,7 @@ const kartLink=(c,u,druh)=>kartN(u.code,druh)?`<a href="#" class="exa" onclick="
 function condsEd(c,u){const a=u.draft.podminky||[],k=c.id+u.code,at=i=>`data-c="${c.id}" data-u="${u.code}" data-i="${i}"`;
   return `<div class="tlr"><span class="tl">Podmínky</span></div><div class="conds">${a.map((p,i)=>`<div class="cond"><div class="cn">${i+1}.</div><div class="cb">
     ${rte(p.text,at(i)+' data-k="text"','Text podmínky',44)}
-    ${htmlText(p.oduv)||ui.co[k+i]?`<span class="tl">Odůvodnění – „Podmínka č. ${i+1} …“</span>${rte(p.oduv,at(i)+' data-k="oduv"','se stanovuje za účelem …',36)}`
+    ${htmlText(p.oduv)||ui.co[k+i]?`<span class="tl">Odůvodnění podmínky č. ${i+1} <em class="muted" style="font-weight:400">– ve výstupu začne „Podmínka č. ${i+1} …“</em></span>${rte(p.oduv,at(i)+' data-k="oduv"','se stanovuje za účelem …',36)}`
       :`<a href="#" class="exa" onclick="ui.co['${k+i}']=1;render.force=true;render();return false">+ odůvodnění podmínky</a>`}</div>
     <div class="ca"><button title="Posunout nahoru" ${i?'':'disabled'} onclick="act(()=>moveCond('${c.id}','${u.code}',${i},-1))">↑</button><button title="Posunout dolů" ${i<a.length-1?'':'disabled'} onclick="act(()=>moveCond('${c.id}','${u.code}',${i},1))">↓</button>
     <button title="Uložit do kartotéky" onclick="saveToKart('${c.id}','${u.code}',${i})">☆</button><button title="Odebrat" onclick="act(()=>delCond('${c.id}','${u.code}',${i}))">×</button></div></div>`).join('')}
@@ -968,7 +974,7 @@ function work(c,u){const d=u.draft,lbl=forWho(c,u)?esc(forWho(c,u))+': ':'',z=ZK
     <div class="radios h" role="radiogroup" aria-label="Výsledek věcného posouzení">${['souhlas','podm','nes'].map(opt).join('')}</div>
     ${dot?`<label class="zm"><span>Zmocnění</span><input type="text" value="${esc(zmoc(u))}" oninput="draft('${c.id}','${u.code}','zmocneni',this.value)"></label>`:''}
     ${z==='podm'?condsEd(c,u):''}
-    ${dot?txtEd(c,u,'oduvodneni','Odůvodnění','Odůvodnění',110):''}
+    ${dot?txtEd(c,u,'oduvodneni',`Odůvodnění vyjádření${!htmlText(d.oduvodneni)&&autoOduv(u.code,d.zajmy)?` <a href="#" class="exa" style="margin-left:10px" onclick="act(()=>setZajmy('${c.id}','${u.code}','${d.zajmy}'));return false">+ vložit standardní větu</a>`:''}`,'Co se posuzovalo a proč se souhlasí / nesouhlasí',110):''}
     ${dot?extras(c,u):''}
     <div class="row"><span class="sp"></span><button class="btn pri" ${dot?'':'disabled'} onclick="submitU('${c.id}','${u.code}')">Odeslat vyjádření</button></div></div></div>`}
 
@@ -1150,7 +1156,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T17:50';
+const BUILD='2026-11-29T18:00';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
