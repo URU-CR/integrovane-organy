@@ -122,6 +122,7 @@ td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .s-dark{background:var(--primary-dark);color:#fff;font-weight:600}
 .s-dsh{background:var(--surface);border:1px dashed var(--neutral);color:var(--text-muted)}
 .ka{color:var(--dopl);font-weight:600}
+.vbtn{white-space:nowrap;margin-right:4px}
 .pill{display:inline-block;margin-left:8px;padding:0 6px;font-size:11px;font-weight:600;background:var(--primary);color:#fff;vertical-align:1px}
 .pill.f{background:var(--dopl)}
 
@@ -892,10 +893,10 @@ function ugrid(c){const closed=!isOpenC(c);
     const who=canAssign?`<select aria-label="Zpracovatel ${u.code}" onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">vyberte zpracovatele</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`
       :u.assignee?`<span class="who2">${esc(user(u.assignee).name)}</span>`:'';
     const rt=resultText(c,u);
-    const res=v&&done(u)?`<button class="lb" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${rt}</button>`:`<span class="res">${rt||'v přípravě'}</span>`;
+    const res=`<span class="res">${rt||'v přípravě'}</span>`,vb=(v&&(done(u)||u.zmena)?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${ui.open[key]?'skrýt vyjádření':'zobrazit vyjádření'}</button>`:'');
     const za=u.assignee&&u.assignee!==me&&sees(u.assignee)&&!closed&&(['kontrola','pise','vraceno'].includes(u.state)||(u.zmena&&done(u)))
       ?` <button class="lb m" onclick="ui.za['${key}']=!ui.za['${key}'];render.force=true;render()">${ui.za[key]?'zavřít':'upravit za zpracovatele'}</button>`:'';
-    return `<div class="ug"><b title="${esc(usekName(u.code))}">${u.code}</b><span>${res}${who?(canAssign?' ':', ')+who:''}${za}</span></div>`}).join('')}</div>
+    return `<div class="ug"><b title="${esc(usekName(u.code))}">${u.code}</b><span>${res}${who?(canAssign?' ':', ')+who:''}${vb}${za}</span></div>`}).join('')}</div>
   ${shownU(c).filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span>
     ${canMgr(c)&&done(u)&&!closed?`<button class="btn sm" onclick="returnU('${c.id}','${u.code}')">Vrátit k dopracování</button>`:''}</div>${versionInner(lastV(u),u)}</div>`).join('')}`}
 function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
@@ -1102,7 +1103,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T15:55';
+const BUILD='2026-11-29T16:05';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
