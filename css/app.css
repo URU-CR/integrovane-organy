@@ -111,6 +111,9 @@ td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .s-dark{background:var(--primary-dark);color:#fff;font-weight:600}
 .s-dsh{background:var(--surface);border:1px dashed var(--neutral);color:var(--text-muted)}
 .ka{color:var(--dopl);font-weight:600}
+.star{display:inline-flex;flex:none;cursor:pointer;padding:2px;margin-left:-4px}
+.star svg{fill:none;stroke:var(--button-border);stroke-width:1.6;stroke-linejoin:round}
+.star:hover svg{stroke:#D9A400}.star.on svg{fill:#F5B800;stroke:#D9A400}
 .mr .tw{display:flex;align-items:center;gap:4px;min-width:0}.mr .tw .cpy{flex:none}
 .others{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin-top:10px}.others .tl{margin-right:8px}
 .oth{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid transparent;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--text-muted)}

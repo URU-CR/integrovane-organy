@@ -7,11 +7,12 @@ const localDraft={};               // rozepsaný text má přednost před tím, 
 function err(e){console.error(e);const m=e&&(e.message||e.error_description)||String(e);toast('Chyba: '+m,10000);throw e}
 async function q(p){const r=await p;if(r.error)err(r.error);return r.data}
 async function reload(){
-  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc,ut,tx]=await Promise.all([
+  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc,ut,tx,fv]=await Promise.all([
     q(sb.from('ucty').select('*').order('name')),q(sb.from('useky').select('*').order('poradi').order('code')),
     q(sb.from('nastaveni').select('*').maybeSingle()),q(sb.from('pripady').select('*').order('created_at',{ascending:false})),
     q(sb.from('pripad_useky').select('*')),q(sb.from('verze').select('*').order('no')),q(sb.from('vraceni').select('*').order('at')),
-    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id')),q(sb.from('precteno').select('*')),q(sb.from('utvary').select('*').order('poradi')),q(sb.from('texty').select('*').order('poradi'))]);
+    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id')),q(sb.from('precteno').select('*')),q(sb.from('utvary').select('*').order('poradi')),q(sb.from('texty').select('*').order('poradi')),q(sb.from('oblibene').select('pripad_id'))]);
+  FAV=new Set(fv.map(x=>x.pripad_id));
   const meRow=ucty.find(u=>u.auth_id===session.user.id);me=meRow&&meRow.active?meRow.id:null;
   const ord=Object.fromEntries(useky.map((u,i)=>[u.code,i]));
   SEEN=Object.fromEntries(pc.map(x=>[x.pripad_id,x.seen_at]));
@@ -44,6 +45,10 @@ document.addEventListener('pointercancel',()=>{ptrDown=false;setTimeout(flushRen
 document.addEventListener('focusout',()=>setTimeout(flushRender,0));
 async function refresh(){await reload();render.force=true;render()}
 let rtT;
+let FAV=new Set();
+async function toggleFav(cid){const on=FAV.has(cid);if(on)FAV.delete(cid);else FAV.add(cid);render.force=true;render();
+  const {error}=on?await sb.from('oblibene').delete().eq('ucet',me).eq('pripad_id',cid):await sb.from('oblibene').insert({ucet:me,pripad_id:cid});
+  if(error){if(on)FAV.add(cid);else FAV.delete(cid);toast('Oblíbené se nepodařilo uložit: '+error.message,10000);render.force=true;render()}}
 function subscribe(){sb.channel('zmeny').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(rtT);rtT=setTimeout(async()=>{await reload();if(open&&unread(getCase(open)||{log:[]}).length)markSeen(open);render()},400)}).subscribe()}
 async function addLog(cid,action,detail=''){await q(sb.from('log').insert({pripad_id:cid,action,detail}))}
 const safeName=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,'_').slice(-120);

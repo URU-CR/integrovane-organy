@@ -1,3 +1,4 @@
+const STAR='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
 /* Integrované orgány – Modální okna, hlavní obrazovka: matice, symboly, lhůty, filtry, řazení */
 /* ---------- modal ---------- */
 function modal(h){$('#modal').innerHTML=`<div class="bg" onclick="if(event.target===this)closeModal()"><div class="box">${h}</div></div>`;const f=$('#modal input,#modal textarea');if(f)f.focus()}
@@ -67,12 +68,12 @@ function matrixCols(){const used=new Set(visibleCases().flatMap(c=>shownU(c).map
   return S.useky.filter(u=>used.has(u.code)||(staff()?(u.lead||candidates(u.code).length):ME().useky.includes(u.code))).map(u=>u.code)}
 const LEGEND=[['Průběh',['nepr','prub']],['Posouzení podkladů',['ok','dopl']],['Věcné posouzení',['souhlas','podm','nes']],['Konečné bez věcného posouzení',['nedot','ext']]];
 /* hledání a filtry */
-const F0={q:'',st:[],lh:'',bez:[],vys:[],who:'',nov:false,sort:'',dir:1};
+const F0={q:'',st:[],lh:'',bez:[],vys:[],who:'',nov:false,fav:false,sort:'',dir:1};
 let FL=(()=>{try{return {...F0,...JSON.parse(localStorage.getItem('io-filtry')||'{}')}}catch(e){return {...F0}}})();
 function saveF(){try{localStorage.setItem('io-filtry',JSON.stringify(FL))}catch(e){}}
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const isVed=()=>has('vedouci');
-const fCount=()=>FL.st.length+(FL.lh?1:0)+FL.bez.length+FL.vys.length+(FL.who&&isVed()?1:0)+(FL.nov?1:0);
+const fCount=()=>(FL.fav?1:0)+FL.st.length+(FL.lh?1:0)+FL.bez.length+FL.vys.length+(FL.who&&isVed()?1:0)+(FL.nov?1:0);
 const hasRes=(c,u)=>u.state==='postoupeno'||(done(u)&&!u.zmena);
 function passF(c){const sh=shownU(c);
   if(FL.q){const t=norm(FL.q).trim().split(/\s+/),hay=norm([c.zamer,c.spz,c.idDok,c.idZam,user(c.owner).name,...sh.map(u=>u.assignee?user(u.assignee).name:'')].join(' '));
@@ -84,6 +85,7 @@ function passF(c){const sh=shownU(c);
   if(FL.vys.length&&!sh.some(u=>FL.vys.includes(symOf(c,u))))return false;
   if(FL.who&&isVed()&&!(c.owner===FL.who||c.useky.some(u=>u.assignee===FL.who)))return false;
   if(FL.nov&&!unread(c).length)return false;
+  if(FL.fav&&!FAV.has(c.id))return false;
   return true}
 function setF(k,v,multi){if(multi){const a=FL[k];FL[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}else FL[k]=FL[k]===v?(typeof v==='boolean'?false:''):v;
   saveF();render.force=true;render()}
@@ -112,6 +114,7 @@ function activeChips(){const L=[];const x=(t,fn)=>L.push(`<button class="chip sm
   FL.vys.forEach(k=>x(VYS[k],`setF('vys','${k}',true)`));
   if(FL.who&&isVed())x(user(FL.who).name,`FL.who='';saveF();render.force=true;render()`);
   if(FL.nov)x('jen s novinkami',`setF('nov',true,false)`);
+  if(FL.fav)x('jen oblíbené',`setF('fav',true,false)`);
   return L.join('')}
 function matrixHtml(){
   const lt=c=>{const l=lhutaOf(c);return l.d||l.od||'9999'};
@@ -131,7 +134,7 @@ function matrixHtml(){
 function vList(){ui.tab=ui.tab||'open';
   return `<div class="legend">${LEGEND.map(([h,ks])=>`<div class="lg"><h3>${h}</h3>${ks.map(k=>`<div>${sym(k)}${SYM[k]}</div>`).join('')}</div>`).join('')}
     <span class="sp"></span>${has('urednik')?`<button class="btn pri" onclick="newCase()">Založit případ</button>`:''}</div>
-  <div class="fbar"><input type="search" class="fq" placeholder="Hledat název, spisovou značku, ID…" aria-label="Hledat případy" value="${esc(FL.q)}" oninput="onSearch(this.value)">${fBtn()}</div>
+  <div class="fbar"><input type="search" class="fq" placeholder="Hledat název, spisovou značku, ID…" aria-label="Hledat případy" value="${esc(FL.q)}" oninput="onSearch(this.value)">${fBtn()}<button class="btn ${FL.fav?'on':''}" aria-pressed="${FL.fav}" onclick="setF('fav',true,false)" title="Zobrazit jen oblíbené případy"><span class="star${FL.fav?' on':''}" aria-hidden="true">${STAR}</span>&nbsp;Oblíbené${FAV.size?` (${FAV.size})`:''}</button></div>
   ${ui.fo?fPanel(matrixCols()):''}
   <div id="mxw">${matrixHtml()}</div>`}
 
@@ -150,7 +153,7 @@ function assignInfo(c){if(!isOpenC(c))return '';
 function row(c,cols){const o=open===c.id,sh=shownU(c);
   const cell=k=>{const u=sh.find(x=>x.code===k);if(!u)return '<span class="c"></span>';const s=symOf(c,u);return `<span class="c">${sym(s,s?`${k}: ${resultText(c,u)}`:'')}</span>`};
   return `<div class="mitem${o?' open':''}"><button class="mr" aria-expanded="${o}" onclick="toggle('${c.id}')">
-    <span class="nm"><span class="tw"><span class="t" title="${esc(c.zamer)}">${esc(c.zamer)}</span>${o?`<span class="cpy" role="button" tabindex="0" title="Kopírovat název stavby" aria-label="Kopírovat název stavby" data-t="${esc(c.zamer)}" onclick="event.stopPropagation();copyTxt(this.dataset.t)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();copyTxt(this.dataset.t)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>`:''}</span><span class="n">${esc(c.spz)}${c.owner===me?'':` · ${esc(user(c.owner).name)}`}${assignInfo(c)}${pill(c)}</span></span>
+    <span class="nm"><span class="tw"><span class="star${FAV.has(c.id)?' on':''}" role="button" tabindex="0" title="${FAV.has(c.id)?'Odebrat z oblíbených':'Přidat do oblíbených'}" aria-label="${FAV.has(c.id)?'Odebrat z oblíbených':'Přidat do oblíbených'}" aria-pressed="${FAV.has(c.id)}" onclick="event.stopPropagation();toggleFav('${c.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();toggleFav('${c.id}')}">${STAR}</span><span class="t" title="${esc(c.zamer)}">${esc(c.zamer)}</span>${o?`<span class="cpy" role="button" tabindex="0" title="Kopírovat název stavby" aria-label="Kopírovat název stavby" data-t="${esc(c.zamer)}" onclick="event.stopPropagation();copyTxt(this.dataset.t)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();copyTxt(this.dataset.t)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>`:''}</span><span class="n">${esc(c.spz)}${c.owner===me?'':` · ${esc(user(c.owner).name)}`}${assignInfo(c)}${pill(c)}</span></span>
     <span class="lh">${lhutaCell(c)}</span>
     <span><span class="stl ${ST_CLS[c.state]}">${CASE_ST[c.state]}</span></span>
     ${cols.map(cell).join('')}<span class="c"><span class="car" aria-hidden="true"></span></span></button>
