@@ -122,6 +122,7 @@ td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .s-dark{background:var(--primary-dark);color:#fff;font-weight:600}
 .s-dsh{background:var(--surface);border:1px dashed var(--neutral);color:var(--text-muted)}
 .ka{color:var(--dopl);font-weight:600}
+.kd{color:#fff;background:var(--dopl);font-weight:600;padding:0 6px}
 .vbtn{white-space:nowrap;margin-right:4px}
 .pill{display:inline-block;margin-left:8px;padding:0 6px;font-size:11px;font-weight:600;background:var(--primary);color:#fff;vertical-align:1px}
 .pill.f{background:var(--dopl)}
@@ -207,6 +208,7 @@ table.ut td{padding:7px 9px;vertical-align:middle}table.ut td.r{text-align:right
 .meta1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--text-muted);font-size:13px;margin:-4px 0 6px}
 .meta1 .dot{color:var(--neutral)}.meta1 .idl{display:inline-flex;align-items:center;gap:5px}
 .todo{display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:var(--surface);border:1px solid var(--line);padding:10px 14px;margin-top:16px}
+.todo.warn{border-color:var(--dopl);border-left:4px solid var(--dopl)}
 .todo .next{margin:0;color:var(--text);font-weight:500}
 .todo .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .todo .radios{flex-direction:row;flex-wrap:wrap;width:100%;margin:0}.todo .radio{border-color:var(--line)}
@@ -743,6 +745,7 @@ function lhutaCell(c){const l=lhutaOf(c);
 /* kdo je na tahu */
 function onMove(c,id=me){if(!isOpenC(c))return false;
   if(mgr(c)===id&&['v_priprave','podklady_posouzeny','ceka_na_doplneni','posouzeno'].includes(c.state))return true;
+  if(mgr(c)===id&&c.state==='posouzeni_podkladu'&&c.useky.some(u=>u.state==='chybi'))return true;
   if(c.state==='v_priprave')return false;
   return c.useky.some(u=>(u.state==='nepridelen'&&assigner(c,u)===id)||(u.assignee===id&&(['kontrola','pise','vraceno'].includes(u.state)||(u.zmena&&done(u)))))}
 
@@ -813,7 +816,9 @@ function vList(){ui.tab=ui.tab||'open';
   ${ui.fo?fPanel(matrixCols()):''}
   <div id="mxw">${matrixHtml()}</div>`}
 
-function assignInfo(c){if(canMgr(c)||!isOpenC(c))return '';
+const chybiCodes=c=>['posouzeni_podkladu','podklady_posouzeny'].includes(c.state)?c.useky.filter(u=>u.state==='chybi').map(u=>u.code):[];
+function assignInfo(c){if(!isOpenC(c))return '';
+  if(canMgr(c)){const ch=chybiCodes(c);return ch.length?` · <b class="kd">požaduje doplnění: ${ch.join(', ')}</b>`:''}
   const L=c.useky.filter(u=>sees(assigner(c,u))||sees(u.assignee)),many=L.length>1;
   return L.map(u=>{const p=many?u.code+': ':'',out=[];
     if(sees(assigner(c,u))){if(u.state==='nepridelen')out.push(`<b class="ka">k přidělení</b>`);
@@ -846,6 +851,8 @@ function idLines(c){const own=canMgr(c),ba=c.files.some(f=>!f.deleted&&isBA(f.na
   const has=c.idDok||c.idZam,links=isOpenC(c)?[ba&&(own||!c.idDok)?`<button class="lb m" onclick="act(()=>scanCase('${c.id}',null,false))">načíst ID dokumentace ze žádosti</button>`:'',own?`<button class="lb m" onclick="editIds('${c.id}')">${has?'upravit ID dokumentace':'zadat ID dokumentace'}</button>`:''].filter(Boolean).join(' '):'';
   return `${c.idDok?item('ID dokumentace',c.idDok):''}${c.idZam?item('ID záměru',c.idZam):''}${links?`<span class="dot">·</span>${links}`:''}`}
 function nextText(c){const isM=canMgr(c);
+  if(isM&&c.state==='posouzeni_podkladu'&&chybiCodes(c).length){const ch=chybiCodes(c),rest=c.useky.filter(u=>!['ok','chybi','nedotceny','postoupeno'].includes(u.podklady||'')).map(u=>u.code);
+    return `${ch.join(', ')} ${ch.length>1?'požadují':'požaduje'} doplnění podkladů – bude potřeba vyzvat stavebníka. Výzvu zaznamenáte, až podklady posoudí i ${rest.join(', ')}.`}
   const mine=c.useky.filter(u=>sees(u.assignee)||(u.state==='nepridelen'&&sees(assigner(c,u))));
   for(const u of mine){const p=mine.length>1?u.code+': ':'';
     if(u.state==='nepridelen'&&sees(assigner(c,u)))return p+'Přidělte zpracovatele.';
@@ -853,7 +860,8 @@ function nextText(c){const isM=canMgr(c);
   if(!isM){const u=mine[0];if(u&&u.state==='chybi')return 'Požádali jste o doplnění podkladů. Čeká se na stavebníka.';if(u&&done(u))return 'Vyjádření je odesláno.';if(u&&u.state==='postoupeno')return 'Postoupeno externímu DO.'}
   switch(c.state){
     case 'v_priprave':return 'Nahrajte podklady a předejte případ úsekům.';
-    case 'posouzeni_podkladu':return 'Úseky posuzují úplnost podkladů.';
+    case 'posouzeni_podkladu':{const ch=chybiCodes(c),rest=c.useky.filter(u=>!['ok','chybi','nedotceny','postoupeno'].includes(u.podklady||'')).map(u=>u.code);
+      return ch.length?`${ch.join(', ')} ${ch.length>1?'požadují':'požaduje'} doplnění podkladů – bude potřeba vyzvat stavebníka. Výzvu zaznamenáte, až podklady posoudí i ${rest.join(', ')}.`:'Úseky posuzují úplnost podkladů.'}
     case 'podklady_posouzeny':{const ch=c.useky.filter(u=>u.state==='chybi').map(u=>u.code);
       return ch.length?`${ch.join(', ')} ${ch.length>1?'požadují':'požaduje'} doplnění. Zaznamenejte vydanou výzvu, nebo vyrozumění o zahájení.`:'Podklady jsou úplné. Zaznamenejte vyrozumění o zahájení.'}
     case 'ceka_na_doplneni':return 'Řízení je přerušené, čeká se na stavebníka.';
@@ -904,7 +912,7 @@ function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
   return `<div class="meta1">${metaLine(c)}</div>
     ${c.state==='v_priprave'&&!shownU(c).length?'':ugrid(c)}
     ${filesPanel(c,isOwner&&isOpenC(c),fo)}
-    ${nt||acts?`<div class="todo">${nt?`<p class="next">${esc(nt)}</p>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div>`:''}
+    ${nt||acts?`<div class="todo${canMgr(c)&&chybiCodes(c).length?' warn':''}">${nt?`<p class="next">${esc(nt)}</p>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div>`:''}
     ${doActions(c)}
     ${c.useky.filter(u=>actFor(c,u)&&(u.state==='pise'||u.state==='vraceno')).map(u=>work(c,u)).join('')}
     <div class="dfoot"><button class="lb m" aria-expanded="${!!ui.hist[c.id]}" onclick="ui.hist['${c.id}']=!ui.hist['${c.id}'];render.force=true;render()">Historie</button>
@@ -1103,7 +1111,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T16:05';
+const BUILD='2026-11-29T16:15';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
