@@ -35,11 +35,15 @@ async function vyzvaOk(cid){const d=$('#d_dat').value;if(!d)return toast('Vyplň
 function vyrozDlg(cid){modal(`<h2>Zaznamenat vyrozumění o zahájení</h2><label class="f"><span>Datum vydání vyrozumění</span><input id="d_dat" type="date" value="${today()}"></label>${dlgBtns('Zaznamenat vyrozumění',`vyrozOk('${cid}')`)}`)}
 async function vyrozOk(cid){const d=$('#d_dat').value;if(!d)return toast('Vyplňte datum vydání vyrozumění.');
   await prechodA(cid,'vyrozumeni',{datum:d});closeModal();await refresh();toast('Vyrozumění zaznamenáno')}
-function doplDlg(cid){modal(`<h2>Zaznamenat doplnění</h2><label class="f"><span>Datum doplnění</span><input id="d_dat" type="date" value="${today()}"></label>
-  <label class="f"><span>Doplněné podklady</span><input id="d_files" type="file" multiple></label>${dlgBtns('Zaznamenat doplnění',`doplOk('${cid}')`)}`)}
+function doplDlg(cid){const c=getCase(cid),ch=c.useky.filter(u=>u.state==='chybi').map(u=>u.code),oth=c.useky.filter(u=>!['chybi'].includes(u.state)&&u.state!=='postoupeno').map(u=>u.code);
+  modal(`<h2>Zaznamenat doplnění</h2><label class="f"><span>Datum doplnění</span><input id="d_dat" type="date" value="${today()}"></label>
+  <label class="f"><span>Doplněné podklady</span><input id="d_files" type="file" multiple></label>
+  <p class="small" style="margin:0 0 6px">Doplnění posoudí ${ch.length?`<b>${ch.join(', ')}</b>, ${ch.length>1?'které ho požadovaly':'který ho požadoval'}`:'úseky, které ho požadovaly'}.</p>
+  ${oth.length?`<label class="chk" style="margin-bottom:14px"><input type="checkbox" id="d_vsem"> Nechat doplnění posoudit i ostatní úseky (${oth.join(', ')})</label>`:''}
+  ${dlgBtns('Zaznamenat doplnění',`doplOk('${cid}')`)}`)}
 async function doplOk(cid){const d=$('#d_dat').value,f=[...$('#d_files').files];if(!d)return toast('Vyplňte datum doplnění.');
   if(!f.length)return toast('Nahrajte doplněné podklady.');
-  closeModal();await uploadFiles(cid,f);await prechodA(cid,'doplneni',{datum:d});await refresh();toast('Doplnění zaznamenáno')}
+  const vsem=!!($('#d_vsem')||{}).checked;closeModal();await uploadFiles(cid,f);await prechodA(cid,'doplneni',{datum:d,pozn:vsem?'vsem':null});await refresh();toast('Doplnění zaznamenáno')}
 async function deleteFiles(cid){const c=getCase(cid),live=c.files.filter(f=>!f.deleted);if(!live.length)return;
   await q(sb.storage.from('podklady').remove(live.map(f=>f.path)));
   await q(sb.from('soubory').update({deleted_at:now()}).eq('pripad_id',cid).is('deleted_at',null));
