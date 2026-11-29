@@ -122,6 +122,7 @@ td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .s-dark{background:var(--primary-dark);color:#fff;font-weight:600}
 .s-dsh{background:var(--surface);border:1px dashed var(--neutral);color:var(--text-muted)}
 .ka{color:var(--dopl);font-weight:600}
+.mr .tw{display:flex;align-items:center;gap:4px;min-width:0}.mr .tw .cpy{flex:none}
 .others{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin-top:10px}.others .tl{margin-right:8px}
 .oth{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid transparent;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--text-muted)}
 button.oth{cursor:pointer;border-color:var(--line);background:var(--surface)}button.oth:hover{border-color:var(--primary)}button.oth.sel{border-color:var(--primary);background:var(--primary-tint)}
@@ -849,7 +850,7 @@ function assignInfo(c){if(!isOpenC(c))return '';
 function row(c,cols){const o=open===c.id,sh=shownU(c);
   const cell=k=>{const u=sh.find(x=>x.code===k);if(!u)return '<span class="c"></span>';const s=symOf(c,u);return `<span class="c">${sym(s,s?`${k}: ${resultText(c,u)}`:'')}</span>`};
   return `<div class="mitem${o?' open':''}"><button class="mr" aria-expanded="${o}" onclick="toggle('${c.id}')">
-    <span class="nm"><span class="t" title="${esc(c.zamer)}">${esc(c.zamer)}</span><span class="n">${esc(c.spz)}${c.owner===me?'':` · ${esc(user(c.owner).name)}`}${assignInfo(c)}${pill(c)}</span></span>
+    <span class="nm"><span class="tw"><span class="t" title="${esc(c.zamer)}">${esc(c.zamer)}</span>${o?`<span class="cpy" role="button" tabindex="0" title="Kopírovat název stavby" aria-label="Kopírovat název stavby" data-t="${esc(c.zamer)}" onclick="event.stopPropagation();copyTxt(this.dataset.t)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();copyTxt(this.dataset.t)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>`:''}</span><span class="n">${esc(c.spz)}${c.owner===me?'':` · ${esc(user(c.owner).name)}`}${assignInfo(c)}${pill(c)}</span></span>
     <span class="lh">${lhutaCell(c)}</span>
     <span><span class="stl ${ST_CLS[c.state]}">${CASE_ST[c.state]}</span></span>
     ${cols.map(cell).join('')}<span class="c"><span class="car" aria-hidden="true"></span></span></button>
@@ -1149,7 +1150,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T17:20';
+const BUILD='2026-11-29T17:50';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
