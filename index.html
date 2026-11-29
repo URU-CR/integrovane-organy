@@ -248,7 +248,7 @@ const daysLeft=d=>Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:0
 const fsize=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' kB';
 function deadline(d){if(!d)return '';const n=daysLeft(d);const cls=n<0?'b-bad':n<=3?'b-warn':'';
   const t=n<0?`po lhůtě ${-n} d`:n===0?'lhůta dnes':`zbývá ${n} d`;return `<span class="badge ${cls}">${fd(d)} · ${t}</span>`}
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms||3200)}
 async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
 /* ---------- úložiště: Supabase ---------- */
@@ -256,7 +256,7 @@ const SB_URL='https://nnegcznfzfwysvbwltmd.supabase.co', SB_KEY='sb_publishable_
 const sb=supabase.createClient(SB_URL,SB_KEY);
 let S={settings:{},useky:[],users:[],cases:[]}, me=null, session=null;
 const localDraft={};               // rozepsaný text má přednost před tím, co přijde ze serveru
-function err(e){console.error(e);const m=e&&(e.message||e.error_description)||String(e);toast('Chyba: '+m);throw e}
+function err(e){console.error(e);const m=e&&(e.message||e.error_description)||String(e);toast('Chyba: '+m,10000);throw e}
 async function q(p){const r=await p;if(r.error)err(r.error);return r.data}
 async function reload(){
   const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc,ut,tx]=await Promise.all([
@@ -1020,7 +1020,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T12:10';
+const BUILD='2026-11-29T12:20';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
