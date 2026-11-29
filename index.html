@@ -296,8 +296,16 @@ async function reload(){
 let deferRender=false;
 function render(){ // nepřekreslovat pod rukama, když uživatel právě píše
   const a=document.activeElement;if(a&&$('#app').contains(a)&&(a.isContentEditable||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&['text','date','number','email','search'].includes(a.type)))&&!render.force){deferRender=true;return}
+  if(ptrDown){deferRender=true;return}
   render.force=false;renderNow()}
-document.addEventListener('focusout',()=>setTimeout(()=>{if(deferRender){deferRender=false;render()}},0));
+// nepřekreslovat ani mezi stiskem a puštěním tlačítka myši – jinak se klik ztratí
+let ptrDown=false;
+function flushRender(){if(deferRender&&!ptrDown){deferRender=false;render()}}
+document.addEventListener('pointerdown',()=>{ptrDown=true;clearTimeout(flushRender.t);flushRender.t=setTimeout(()=>{ptrDown=false;flushRender()},1500)},true);
+document.addEventListener('change',()=>{ptrDown=false;setTimeout(flushRender,0)},true);
+document.addEventListener('pointerup',()=>{ptrDown=false;setTimeout(flushRender,0)},true);
+document.addEventListener('pointercancel',()=>{ptrDown=false;setTimeout(flushRender,0)},true);
+document.addEventListener('focusout',()=>setTimeout(flushRender,0));
 async function refresh(){await reload();render.force=true;render()}
 let rtT;
 function subscribe(){sb.channel('zmeny').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(rtT);rtT=setTimeout(async()=>{await reload();if(open&&unread(getCase(open)||{log:[]}).length)markSeen(open);render()},400)}).subscribe()}
@@ -1117,7 +1125,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T16:25';
+const BUILD='2026-11-29T16:35';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
