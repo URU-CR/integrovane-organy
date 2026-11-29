@@ -57,7 +57,7 @@ main{max-width:1400px;margin:0 auto;padding:20px 24px 56px}
 label.f{display:block;margin-bottom:12px}
 label.f>span{display:block;font-size:13px;font-weight:500;margin-bottom:4px}
 label.f em{font-style:normal;font-weight:400;color:var(--text-muted)}
-input[type=text],input[type=date],input[type=number],input[type=email],input[type=password],select,textarea{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--button-border);border-radius:0;background:var(--surface)}
+input[type=text],input[type=date],input[type=number],input[type=email],input[type=password],input[type=search],select,textarea{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--button-border);border-radius:0;background:var(--surface)}
 textarea{min-height:80px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:0;border-color:var(--primary)}
 input.auto{width:auto}
@@ -212,6 +212,13 @@ table.ut td{padding:7px 9px;vertical-align:middle}table.ut td.r{text-align:right
 .ugr{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))!important}
 .ptog{background:none;border:0;padding:0;cursor:pointer;font-weight:600;font-size:14px;color:var(--text)}
 .dfoot{display:flex;gap:16px;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.fbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.fq{max-width:420px}
+.btn.on{border-color:var(--primary);background:var(--primary-tint)}
+.fpanel{display:flex;flex-wrap:wrap;gap:14px 28px;background:var(--surface);border:1px solid var(--line);padding:12px 14px;margin-bottom:10px}
+.fg h3{font-size:13px;font-weight:600;margin:0 0 6px}.fg select{min-height:32px;padding:4px 8px;width:auto}
+.fg .chip .sym{transform:scale(.7);margin:-3px -2px}
+.finfo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--text-muted);margin-bottom:8px}
 @media(max-width:820px){.det{position:sticky;left:0;width:calc(100vw - 26px)}.dcols{grid-template-columns:1fr}.ugr{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.top .in,main{padding-left:12px;padding-right:12px}.btn{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.top,.noprint,#upd{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
@@ -283,7 +290,7 @@ async function reload(){
 }
 let deferRender=false;
 function render(){ // nepřekreslovat pod rukama, když uživatel právě píše
-  const a=document.activeElement;if(a&&$('#app').contains(a)&&(a.isContentEditable||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&['text','date','number','email'].includes(a.type)))&&!render.force){deferRender=true;return}
+  const a=document.activeElement;if(a&&$('#app').contains(a)&&(a.isContentEditable||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&['text','date','number','email','search'].includes(a.type)))&&!render.force){deferRender=true;return}
   render.force=false;renderNow()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(deferRender){deferRender=false;render()}},0));
 async function refresh(){await reload();render.force=true;render()}
@@ -744,18 +751,69 @@ function onMove(c,id=me){if(!isOpenC(c))return false;
 function matrixCols(){const used=new Set(visibleCases().flatMap(c=>shownU(c).map(u=>u.code)));
   return S.useky.filter(u=>used.has(u.code)||(staff()?(u.lead||candidates(u.code).length):ME().useky.includes(u.code))).map(u=>u.code)}
 const LEGEND=[['Průběh',['nepr','prub']],['Posouzení podkladů',['ok','dopl']],['Věcné posouzení',['souhlas','podm','nes']],['Konečné bez věcného posouzení',['nedot','ext']]];
-function vList(){ui.tab=ui.tab||'open';
+/* hledání a filtry */
+const F0={q:'',st:[],lh:'',bez:[],vys:[],who:'',nov:false};
+let FL=(()=>{try{return {...F0,...JSON.parse(localStorage.getItem('io-filtry')||'{}')}}catch(e){return {...F0}}})();
+function saveF(){try{localStorage.setItem('io-filtry',JSON.stringify(FL))}catch(e){}}
+const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const isVed=()=>has('vedouci');
+const fCount=()=>FL.st.length+(FL.lh?1:0)+FL.bez.length+FL.vys.length+(FL.who&&isVed()?1:0)+(FL.nov?1:0);
+const hasRes=(c,u)=>u.state==='postoupeno'||(done(u)&&!u.zmena);
+function passF(c){const sh=shownU(c);
+  if(FL.q){const t=norm(FL.q).trim().split(/\s+/),hay=norm([c.zamer,c.spz,c.idDok,c.idZam,user(c.owner).name,...sh.map(u=>u.assignee?user(u.assignee).name:'')].join(' '));
+    if(!t.every(w=>hay.includes(w)))return false}
+  if(FL.st.length&&ui.tab!=='done'&&!FL.st.includes(c.state))return false;
+  if(FL.lh){const l=lhutaOf(c);if(!l.d||l.done)return false;const n=daysLeft(l.d);
+    if(FL.lh==='po'&&n>=0)return false;if(FL.lh==='3'&&(n<0||n>3))return false;if(FL.lh==='7'&&(n<0||n>7))return false}
+  if(FL.bez.length&&!sh.some(u=>FL.bez.includes(u.code)&&!hasRes(c,u)))return false;
+  if(FL.vys.length&&!sh.some(u=>FL.vys.includes(symOf(c,u))))return false;
+  if(FL.who&&isVed()&&!(c.owner===FL.who||c.useky.some(u=>u.assignee===FL.who)))return false;
+  if(FL.nov&&!unread(c).length)return false;
+  return true}
+function setF(k,v,multi){if(multi){const a=FL[k];FL[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}else FL[k]=FL[k]===v?(typeof v==='boolean'?false:''):v;
+  saveF();render.force=true;render()}
+function clearF(){FL={...F0};saveF();render.force=true;render()}
+function onSearch(v){FL.q=v;saveF();const w=$('#mxw');if(w)w.innerHTML=matrixHtml();const b=$('#fbtn');if(b)b.outerHTML=fBtn()}
+const fBtn=()=>`<button id="fbtn" class="btn ${fCount()?'on':''}" aria-expanded="${!!ui.fo}" onclick="ui.fo=!ui.fo;render.force=true;render()">Filtry${fCount()?` (${fCount()})`:''}</button>`;
+const LH={po:'po lhůtě','3':'do 3 dnů','7':'do 7 dnů'};
+const VYS={dopl:'požaduje doplnění',nes:'nesouhlas',podm:'s podmínkami'};
+function whoList(){const ids=new Set();visibleCases().forEach(c=>{if(c.owner!==me)ids.add(c.owner);shownU(c).forEach(u=>{if(u.assignee&&u.assignee!==me)ids.add(u.assignee)})});
+  return [...ids].map(user).sort((a,b)=>a.name.localeCompare(b.name,'cs'))}
+function fPanel(cols){const ch=(k,v,t,multi,extra='')=>{const on=multi?FL[k].includes(v):FL[k]===v;
+    return `<button class="chip sm ${on?'on':''}" aria-pressed="${on}" onclick="setF('${k}',${typeof v==='boolean'?v:`'${v}'`},${multi})">${extra}${t}</button>`};
+  const g=(h,x)=>`<div class="fg"><h3>${h}</h3><div class="chips">${x}</div></div>`;
+  return `<div class="fpanel">
+    ${ui.tab!=='done'?g('Stav případu',Object.keys(CASE_ST).filter(k=>!['uzavreno','zastaveno'].includes(k)).map(k=>ch('st',k,CASE_ST[k],true)).join('')):''}
+    ${g('Běžící lhůta',Object.entries(LH).map(([k,t])=>ch('lh',k,t,false)).join(''))}
+    ${g('Úsek bez výsledku',cols.map(k=>ch('bez',k,k,true)).join(''))}
+    ${g('Výsledek úseku',Object.entries(VYS).map(([k,t])=>ch('vys',k,t,true,sym(k)+' ')).join(''))}
+    ${isVed()?`<div class="fg"><h3>Úředník nebo zpracovatel</h3><select onchange="FL.who=this.value;saveF();render.force=true;render()"><option value="">všichni</option>${whoList().map(u=>`<option value="${u.id}" ${FL.who===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>`:''}
+    ${g('Novinky',ch('nov',true,'jen s novinkami',false))}</div>`}
+function activeChips(){const L=[];const x=(t,fn)=>L.push(`<button class="chip sm on" onclick="${fn}" aria-label="Zrušit filtr ${esc(t)}">${esc(t)} <span aria-hidden="true">×</span></button>`);
+  if(ui.tab!=='done')FL.st.forEach(k=>x(CASE_ST[k],`setF('st','${k}',true)`));
+  if(FL.lh)x(LH[FL.lh],`setF('lh','${FL.lh}',false)`);
+  FL.bez.forEach(k=>x(`${k} bez výsledku`,`setF('bez','${k}',true)`));
+  FL.vys.forEach(k=>x(VYS[k],`setF('vys','${k}',true)`));
+  if(FL.who&&isVed())x(user(FL.who).name,`FL.who='';saveF();render.force=true;render()`);
+  if(FL.nov)x('jen s novinkami',`setF('nov',true,false)`);
+  return L.join('')}
+function matrixHtml(){
   const lt=c=>{const l=lhutaOf(c);return l.d||l.od||'9999'};
-  const list=tabCases(ui.tab).sort((a,b)=>ui.tab==='done'?((b.closedAt||'')>(a.closedAt||'')?1:-1):(onMove(b)-onMove(a))||(lt(a)<lt(b)?-1:lt(a)>lt(b)?1:0));
+  const all=tabCases(ui.tab),list=all.filter(passF).sort((a,b)=>ui.tab==='done'?((b.closedAt||'')>(a.closedAt||'')?1:-1):(onMove(b)-onMove(a))||(lt(a)<lt(b)?-1:lt(a)>lt(b)?1:0));
   const cols=matrixCols(),tmpl=`minmax(260px,1fr) 160px 180px ${cols.map(()=>'44px').join(' ')} 44px`;
-  const mw=260+160+180+cols.length*44+44+120;
-  return `<div class="legend">${LEGEND.map(([h,ks])=>`<div class="lg"><h3>${h}</h3>${ks.map(k=>`<div>${sym(k)}${SYM[k]}</div>`).join('')}</div>`).join('')}
-    <span class="sp"></span>${has('urednik')?`<button class="btn pri" onclick="newCase()">Založit případ</button>`:''}</div>
-  ${list.length?`<div class="mx"><div class="mxin" style="--cols:${tmpl};--mw:${Math.max(mw,ui.tab==='done'?0:1080)}px">
+  const mw=260+160+180+cols.length*44+44+120,filt=FL.q||fCount();
+  const info=filt?`<div class="finfo">Zobrazeno ${list.length} z ${all.length}${!ui.fo?activeChips():''}<button class="lb m" onclick="clearF()">zrušit filtry</button></div>`:'';
+  return info+(list.length?`<div class="mx"><div class="mxin" style="--cols:${tmpl};--mw:${Math.max(mw,ui.tab==='done'?0:1080)}px">
     <div class="mh" role="row"><span style="padding-left:20px">Případ</span><span>Běžící lhůta</span><span>Stav</span>${cols.map(k=>`<span class="c" title="${esc(usekName(k))}">${k}</span>`).join('')}<span></span></div>
     ${list.map(c=>row(c,cols)).join('')}</div></div>`
-  :`<div class="mx"><div class="empty">${ui.tab==='done'?'Žádné uzavřené ani zastavené případy.':ui.tab==='mine'?'Nic na vás nečeká.':'Žádné otevřené případy.'}
-     ${ui.tab==='open'&&has('urednik')?`<div style="margin-top:14px"><button class="btn pri" onclick="newCase()">Založit případ</button></div>`:''}</div></div>`}`}
+  :`<div class="mx"><div class="empty">${filt&&all.length?'Filtrům neodpovídá žádný případ.':ui.tab==='done'?'Žádné uzavřené ani zastavené případy.':ui.tab==='mine'?'Nic na vás nečeká.':'Žádné otevřené případy.'}
+     ${!filt&&ui.tab==='open'&&has('urednik')?`<div style="margin-top:14px"><button class="btn pri" onclick="newCase()">Založit případ</button></div>`:''}</div></div>`)}
+function vList(){ui.tab=ui.tab||'open';
+  return `<div class="legend">${LEGEND.map(([h,ks])=>`<div class="lg"><h3>${h}</h3>${ks.map(k=>`<div>${sym(k)}${SYM[k]}</div>`).join('')}</div>`).join('')}
+    <span class="sp"></span>${has('urednik')?`<button class="btn pri" onclick="newCase()">Založit případ</button>`:''}</div>
+  <div class="fbar"><input type="search" class="fq" placeholder="Hledat název, spisovou značku, ID…" aria-label="Hledat případy" value="${esc(FL.q)}" oninput="onSearch(this.value)">${fBtn()}</div>
+  ${ui.fo?fPanel(matrixCols()):''}
+  <div id="mxw">${matrixHtml()}</div>`}
 
 function row(c,cols){const o=open===c.id,sh=shownU(c);
   const cell=k=>{const u=sh.find(x=>x.code===k);if(!u)return '<span class="c"></span>';const s=symOf(c,u);return `<span class="c">${sym(s,s?`${k}: ${resultText(c,u)}`:'')}</span>`};
@@ -1037,7 +1095,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T13:00';
+const BUILD='2026-11-29T13:20';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
