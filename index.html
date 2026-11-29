@@ -202,6 +202,16 @@ table.ut td{padding:7px 9px;vertical-align:middle}table.ut td.r{text-align:right
 .pvbody{flex:1;display:flex;background:var(--bg);overflow:hidden}.pvbody iframe{flex:1;border:0;background:#fff}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--header);color:#fff;padding:9px 14px;font-size:14px;display:none;z-index:30}
 #upd{position:sticky;top:0;z-index:40;background:var(--primary-tint);border-bottom:1px solid var(--line);color:var(--text);text-align:center;padding:6px;font-size:14px}#upd .btn{margin-left:8px}
+.meta1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--text-muted);font-size:13px;margin:-4px 0 6px}
+.meta1 .dot{color:var(--neutral)}.meta1 .idl{display:inline-flex;align-items:center;gap:5px}
+.todo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--surface);border:1px solid var(--line);padding:10px 14px;margin-top:16px}
+.todo .next{margin:0;color:var(--text);font-weight:500}
+.todo .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.todo .radios{flex-direction:row;flex-wrap:wrap;width:100%;margin:0}.todo .radio{border-color:var(--line)}
+.todo label.f{flex:1 1 100%}
+.ugr{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))!important}
+.ptog{background:none;border:0;padding:0;cursor:pointer;font-weight:600;font-size:14px;color:var(--text)}
+.dfoot{display:flex;gap:16px;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--line-soft)}
 @media(max-width:820px){.det{position:sticky;left:0;width:calc(100vw - 26px)}.dcols{grid-template-columns:1fr}.ugr{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.top .in,main{padding-left:12px;padding-right:12px}.btn{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.top,.noprint,#upd{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
@@ -733,18 +743,18 @@ function row(c,cols){const o=open===c.id,sh=shownU(c);
   ${o?`<div class="det">${detail(c)}</div>`:''}</div>`}
 
 /* rozbalený detail */
-function histLines(c){const L=[];
-  L.push(`Podáno ${c.podano?fds(c.podano):'–'}${c.sentAt?`, předáno úsekům ${fds(c.sentAt)}`:''}`);
-  c.vyzvy.forEach(v=>L.push(`Výzva k doplnění vydána ${fds(v.datum)}${v.termin?`, termín ${fds(v.termin)}`:''}${v.doplnenoAt?`, doplněno ${fds(v.doplnenoAt)}`:''}`));
-  if(c.vyrozumeni)L.push(`Vyrozumění vydáno ${fds(c.vyrozumeni)}`);
-  if(c.state==='uzavreno')L.push(`Uzavřeno ${fds(c.closedAt)}`);
-  if(c.state==='zastaveno')L.push(`Zastaveno ${fds(c.closedAt)}${c.zastavenoDuvod?`: ${esc(c.zastavenoDuvod)}`:''}`);
-  if(!staff())L.push(`Úředník: ${esc(user(c.owner).name)}`);
-  return L.map(x=>`<div>${x}</div>`).join('')}
+function metaLine(c){const L=[];
+  L.push(`Podáno ${c.podano?fds(c.podano):'–'}`);if(c.sentAt)L.push(`předáno úsekům ${fds(c.sentAt)}`);
+  c.vyzvy.forEach(v=>L.push(`výzva ${fds(v.datum)}${v.termin?` (termín ${fds(v.termin)})`:''}${v.doplnenoAt?`, doplněno ${fds(v.doplnenoAt)}`:''}`));
+  if(c.vyrozumeni)L.push(`vyrozumění ${fds(c.vyrozumeni)}`);
+  if(c.state==='uzavreno')L.push(`uzavřeno ${fds(c.closedAt)}`);
+  if(c.state==='zastaveno')L.push(`zastaveno ${fds(c.closedAt)}${c.zastavenoDuvod?`: ${esc(c.zastavenoDuvod)}`:''}`);
+  if(!staff())L.push(`úředník ${esc(user(c.owner).name)}`);
+  return L.map(x=>`<span>${x}</span>`).join('<span class="dot">·</span>')+idLines(c)}
 function idLines(c){const own=c.owner===me,ba=c.files.some(f=>!f.deleted&&isBA(f.name));if(!c.idDok&&!c.idZam&&!own&&!ba)return '';
-  const item=(l,v)=>`<div class="idl"><span>${l}</span><code>${esc(v)}</code><button class="cpy" title="Kopírovat" aria-label="Kopírovat ${l}" onclick="copyTxt('${esc(v)}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>`;
+  const item=(l,v)=>`<span class="dot">·</span><span class="idl">${l} <code>${esc(v)}</code><button class="cpy" title="Kopírovat" aria-label="Kopírovat ${l}" onclick="copyTxt('${esc(v)}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></span>`;
   const has=c.idDok||c.idZam,links=isOpenC(c)?[ba&&(own||!c.idDok)?`<button class="lb m" onclick="act(()=>scanCase('${c.id}',null,false))">načíst ID ze žádosti</button>`:'',own?`<button class="lb m" onclick="editIds('${c.id}')">${has?'upravit ID':'zadat ID dokumentace'}</button>`:''].filter(Boolean).join(' '):'';
-  return `${c.idDok?item('ID dokumentace',c.idDok):''}${c.idZam?item('ID záměru',c.idZam):''}${links?`<div class="links" style="margin:0">${links}</div>`:''}`}
+  return `${c.idDok?item('ID dokumentace',c.idDok):''}${c.idZam?item('ID záměru',c.idZam):''}${links?`<span class="dot">·</span>${links}`:''}`}
 function nextText(c){const isM=mgr(c)===me&&staff();
   const mine=c.useky.filter(u=>u.assignee===me||(u.state==='nepridelen'&&assigner(c,u)===me));
   for(const u of mine){const p=mine.length>1?u.code+': ':'';
@@ -752,8 +762,7 @@ function nextText(c){const isM=mgr(c)===me&&staff();
     if(u.assignee!==me)continue;
     if(u.state==='kontrola')return p+(u.podklady==='doplneno'?'Podklady byly doplněny. Posuďte je znovu.':'Posuďte úplnost podkladů.');
     if(u.zmena&&done(u))return p+'Po odeslání vyjádření přibyly podklady. Mají na něj vliv?';
-    if(u.state==='pise')return p+'Vyjádřete se věcně.';
-    if(u.state==='vraceno'){const r=u.returns[u.returns.length-1];return p+'Vyjádření bylo vráceno k dopracování'+(r?': '+r.reason:'.')}}
+    if(u.state==='pise'||u.state==='vraceno')return '';}
   if(!isM&&!staff()){const u=mine[0];if(u&&u.state==='chybi')return 'Požádali jste o doplnění podkladů. Čeká se na stavebníka.';if(u&&done(u))return 'Vyjádření je odesláno.';if(u&&u.state==='postoupeno')return 'Postoupeno externímu DO.'}
   switch(c.state){
     case 'v_priprave':return 'Nahrajte podklady a předejte případ úsekům.';
@@ -803,31 +812,27 @@ function ugrid(c){const closed=!isOpenC(c);
     ${mgr(c)===me&&staff()&&done(u)&&!closed?`<button class="btn sm" onclick="returnU('${c.id}','${u.code}')">Vrátit k dopracování</button>`:''}</div>${versionInner(lastV(u),u)}</div>`).join('')}`}
 function detail(c){const isOwner=c.owner===me,acts=mgrActions(c)+doActions(c),nt=nextText(c);
   const fo=ui.files[c.id]??(c.state==='v_priprave'||c.useky.some(u=>u.assignee===me&&u.state==='kontrola')||c.files.some(f=>f.by!==me&&!f.deleted&&f.at>(prevSeen[c.id]??'')));
-  const live=c.files.filter(f=>!f.deleted);
-  return `<div class="dcols"><div class="dl">${histLines(c)}${idLines(c)}
-      <div><button class="lb" aria-expanded="${fo}" onclick="ui.files['${c.id}']=!${fo};render.force=true;render()">Žádost a přílohy (${live.length})</button></div>
-      ${nt?`<p class="next">${esc(nt)}</p>`:''}
-      ${acts?`<div class="acts">${acts}</div>`:''}
-      <div class="links"><button class="lb m" onclick="ui.hist['${c.id}']=!ui.hist['${c.id}'];render.force=true;render()">Historie</button>
-        ${staff()&&c.state!=='v_priprave'?`<button class="lb m" onclick="go('audit','${c.id}')">Auditní záznam</button>`:''}
-        ${mgr(c)===me&&staff()&&isOpenC(c)?`<button class="lb m" onclick="stopCase('${c.id}')">Zastavit případ</button>`:''}</div>
-      ${ui.hist[c.id]?`<ul class="hist">${[...c.log].reverse().map(l=>`<li>${fdt(l.at)} · ${esc(l.byName)}: ${esc(l.action)}${l.detail?' – '+esc(l.detail):''}</li>`).join('')}</ul>`:''}
-    </div><div>${c.state==='v_priprave'&&!shownU(c).length?'':ugrid(c)}</div></div>
-    ${fo?filesPanel(c,isOwner&&isOpenC(c)):''}
-    ${c.useky.filter(u=>u.assignee===me&&(u.state==='pise'||u.state==='vraceno')).map(u=>work(c,u)).join('')}`}
-
-function filesPanel(c,canUp){
+  return `<div class="meta1">${metaLine(c)}</div>
+    ${c.state==='v_priprave'&&!shownU(c).length?'':ugrid(c)}
+    ${filesPanel(c,isOwner&&isOpenC(c),fo)}
+    ${nt||acts?`<div class="todo">${nt?`<p class="next">${esc(nt)}</p>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div>`:''}
+    ${c.useky.filter(u=>u.assignee===me&&(u.state==='pise'||u.state==='vraceno')).map(u=>work(c,u)).join('')}
+    <div class="dfoot"><button class="lb m" aria-expanded="${!!ui.hist[c.id]}" onclick="ui.hist['${c.id}']=!ui.hist['${c.id}'];render.force=true;render()">Historie</button>
+      ${staff()&&c.state!=='v_priprave'?`<button class="lb m" onclick="go('audit','${c.id}')">Auditní záznam</button>`:''}
+      <span class="sp"></span>${mgr(c)===me&&staff()&&isOpenC(c)?`<button class="lb m" onclick="stopCase('${c.id}')">Zastavit případ</button>`:''}</div>
+    ${ui.hist[c.id]?`<ul class="hist">${[...c.log].reverse().map(l=>`<li>${fdt(l.at)} · ${esc(l.byName)}: ${esc(l.action)}${l.detail?' – '+esc(l.detail):''}</li>`).join('')}</ul>`:''}`}
+function filesPanel(c,canUp,fo){
   const live=c.files.filter(f=>!f.deleted),rm=c.state==='v_priprave'&&c.owner===me;
-  return `<div class="panel"><div class="ph"><h3>Žádost a přílohy</h3><span class="sp"></span>
+  return `<div class="panel"><div class="ph"><button class="ptog" aria-expanded="${fo}" onclick="ui.files['${c.id}']=!${fo};render.force=true;render()"><span class="fcar">${fo?'▾':'▸'}</span> Žádost a přílohy <span class="muted">(${live.length})</span></button><span class="sp"></span>
     ${live.length?`<button class="btn sm" onclick="preview('${c.id}',0)">Náhled</button><button class="btn sm" onclick="act(()=>downloadAll('${c.id}'))">Stáhnout vše</button>`:''}
     ${canUp?`<label class="btn sm">Nahrát<input type="file" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>
-  <div class="flist">${c.files.length?c.files.map(f=>f.deleted?`<div class="frow del"><span>${esc(f.name)}</span><span class="sp"></span><span class="small">smazáno</span></div>`
+  ${fo?`<div class="flist">${c.files.length?c.files.map(f=>f.deleted?`<div class="frow del"><span>${esc(f.name)}</span><span class="sp"></span><span class="small">smazáno</span></div>`
     :`<div class="frow"><a href="#" onclick="preview('${c.id}',${live.indexOf(f)});return false">${esc(f.name)}</a>
       ${f.kind==='Doplnění'?'<span class="badge">doplnění</span>':''}${f.by!==me&&f.at>(prevSeen[c.id]??'')?'<span class="badge new">nové</span>':''}<span class="sp"></span>
       <span class="small muted">${fsize(f.size||0)} · ${fd(f.at)}</span>
       <a href="#" class="ic" title="Stáhnout" aria-label="Stáhnout ${esc(f.name)}" onclick="act(()=>downloadFile('${f.id}'));return false">↓</a>
       ${rm?`<a href="#" class="ic x" title="Odebrat" aria-label="Odebrat ${esc(f.name)}" onclick="act(()=>removeFile('${c.id}','${f.id}'));return false">×</a>`:''}</div>`).join('')
-    :'<div class="frow muted">Žádné podklady</div>'}</div></div>`}
+    :'<div class="frow muted">Žádné podklady</div>'}</div>`:''}</div>`}
 
 function work(c,u){const d=u.draft,lbl=c.useky.filter(x=>x.assignee===me).length>1?u.code+' – ':'',z=ZK[d.zajmy],dot=!!KZ[z],ret=u.returns[u.returns.length-1];
   const opt=k=>`<label class="radio ${z===k?'on':''}"><input type="radio" name="r2_${c.id+u.code}" ${z===k?'checked':''} onchange="act(()=>setZajmy('${c.id}','${u.code}','${KZ[k]}'))">${sym(k)}<span>${SYM[k]}</span></label>`;
@@ -1006,7 +1011,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T11:20';
+const BUILD='2026-11-29T11:40';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
