@@ -382,14 +382,26 @@ function newCase(){
   <label class="f"><span>Název záměru</span><input id="m_zamer" type="text" placeholder="bez osobních údajů"></label>
   <div class="grid2"><label class="f"><span>Datum podání</span><input id="m_podano" type="date" value="${today()}" onchange="$('#m_lhuta').value=addDays(this.value,S.settings.lhutaVydani)"></label>
   <label class="f"><span>Lhůta pro vyjádření</span><input id="m_lhuta" type="date" value="${addDays(today(),S.settings.lhutaVydani)}"></label></div>
+  <label class="f"><span>Žádost a přílohy</span><input id="m_files" type="file" multiple></label>
   ${S.settings.useCoordinator?`<label class="f"><span>Koordinátor <em>(nepovinné)</em></span><select id="m_koord"><option value="">bez koordinátora – řídím sám/sama</option>${S.users.filter(u=>u.active&&u.roles.includes('koordinator')).map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>`:''}
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(createCase)">Založit případ</button></div>`)}
 async function createCase(){
   const v=id=>($('#'+id)||{}).value?.trim()||'';
   if(!v('m_spz')||!v('m_zamer'))return toast('Vyplňte spisovou značku a název záměru.');
+  const files=[...(($('#m_files')||{}).files||[])];
   const c=await q(sb.from('pripady').insert({spz:v('m_spz'),zamer:v('m_zamer'),podano:v('m_podano')||null,lhuta:v('m_lhuta')||null,
     owner:me,coordinator:v('m_koord')||null}).select().single());
-  await addLog(c.id,'Případ založen',`${c.spz} – ${c.zamer}`);closeModal();await reload();go('case',c.id)}
+  await addLog(c.id,'Případ založen',`${c.spz} – ${c.zamer}`);closeModal();await reload();go('case',c.id);
+  if(files.length)await uploadFiles(c.id,files)}
+function editDates(cid){const c=getCase(cid);modal(`<h2>Upravit datum podání</h2>
+  <div class="grid2"><label class="f"><span>Datum podání</span><input id="ed_pod" type="date" value="${c.podano||''}" onchange="$('#ed_lh').value=addDays(this.value,S.settings.lhutaVydani)"></label>
+  <label class="f"><span>Lhůta pro vyjádření</span><input id="ed_lh" type="date" value="${c.lhuta||''}"></label></div>
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>saveDates('${cid}'))">Uložit</button></div>`)}
+async function saveDates(cid){const c=getCase(cid),p=$('#ed_pod').value,l=$('#ed_lh').value;if(!p)return toast('Vyplňte datum podání.');
+  if(p===c.podano&&l===(c.lhuta||''))return closeModal();
+  await q(sb.from('pripady').update({podano:p,lhuta:l||null}).eq('id',cid));
+  await addLog(cid,'Upraveno datum podání',`podáno ${fd(p)}${l?', lhůta pro vyjádření '+fd(l):''}${c.podano!==p?' (dříve '+fd(c.podano)+')':''}`);
+  closeModal();await refresh();toast('Datum podání uloženo')}
 
 async function uploadFiles(cid,list){list=[...list];if(!list.length)return;
   const c=getCase(cid);const kind=c.state==='v_priprave'?'Podání':'Doplnění';toast('Nahrávám '+list.length+' soubor(ů)…');
@@ -751,7 +763,7 @@ function row(c,cols){const o=open===c.id,sh=shownU(c);
 
 /* rozbalený detail */
 function metaLine(c){const L=[];
-  L.push(`Podáno ${c.podano?fds(c.podano):'–'}`);if(c.sentAt)L.push(`předáno úsekům ${fds(c.sentAt)}`);
+  L.push(`Podáno ${c.podano?fds(c.podano):'–'}${canMgr(c)&&isOpenC(c)?` <button class="lb m" onclick="editDates('${c.id}')">upravit</button>`:''}`);if(c.sentAt)L.push(`předáno úsekům ${fds(c.sentAt)}`);
   c.vyzvy.forEach(v=>L.push(`výzva ${fds(v.datum)}${v.termin?` (termín ${fds(v.termin)})`:''}${v.doplnenoAt?`, doplněno ${fds(v.doplnenoAt)}`:''}`));
   if(c.vyrozumeni)L.push(`vyrozumění ${fds(c.vyrozumeni)}`);
   if(c.state==='uzavreno')L.push(`uzavřeno ${fds(c.closedAt)}`);
@@ -1020,7 +1032,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T12:20';
+const BUILD='2026-11-29T12:30';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
