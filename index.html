@@ -122,6 +122,7 @@ td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .s-dark{background:var(--primary-dark);color:#fff;font-weight:600}
 .s-dsh{background:var(--surface);border:1px dashed var(--neutral);color:var(--text-muted)}
 .ka{color:var(--dopl);font-weight:600}
+.pre{white-space:pre-wrap;margin-top:4px}
 .srt{background:none;border:0;padding:4px 0;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:2px;color:var(--text)}.srt .ar{font-size:9px;color:var(--button-border);line-height:1}.srt .ar.a{color:var(--primary)}.srt:hover .ar{color:var(--text-soft)}.srt:hover .ar.a{color:var(--primary)}
 .kd{color:#fff;background:var(--dopl);font-weight:600;padding:0 6px}
 .vbtn{white-space:nowrap;margin-right:4px}
@@ -916,10 +917,11 @@ function ugrid(c){const closed=!isOpenC(c);
     const who=canAssign?`<select aria-label="Zpracovatel ${u.code}" onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">vyberte zpracovatele</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`
       :u.assignee?`<span class="who2">${esc(user(u.assignee).name)}</span>`:'';
     const rt=resultText(c,u);
-    const res=`<span class="res">${rt||'v přípravě'}</span>`,vb=(v&&(done(u)||u.zmena||u.state==='postoupeno')?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${ui.open[key]?'skrýt vyjádření':'zobrazit vyjádření'}</button>`:'');
+    const res=`<span class="res">${rt||'v přípravě'}</span>`,vq=u.state==='chybi'&&u.chybi?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key+'_q']}" onclick="ui.open['${key}_q']=!ui.open['${key}_q'];render.force=true;render()">${ui.open[key+'_q']?'skrýt požadavek':'zobrazit požadavek'}</button>`:'',vb=(v&&(done(u)||u.zmena||u.state==='postoupeno')?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${ui.open[key]?'skrýt vyjádření':'zobrazit vyjádření'}</button>`:'');
     const za=u.assignee&&u.assignee!==me&&sees(u.assignee)&&!closed&&(['kontrola','pise','vraceno'].includes(u.state)||(u.zmena&&done(u)))
       ?` <button class="lb m" onclick="ui.za['${key}']=!ui.za['${key}'];render.force=true;render()">${ui.za[key]?'zavřít':'upravit za zpracovatele'}</button>`:'';
-    return `<div class="ug"><b title="${esc(usekName(u.code))}">${u.code}</b><span>${res}${who?(canAssign?' ':', ')+who:''}${vb}${za}</span></div>`}).join('')}</div>
+    return `<div class="ug"><b title="${esc(usekName(u.code))}">${u.code}</b><span>${res}${who?(canAssign?' ':', ')+who:''}${vq}${vb}${za}</span></div>`}).join('')}</div>
+  ${shownU(c).filter(u=>ui.open[c.id+u.code+'_q']&&u.state==='chybi').map(u=>`<div class="view"><b>${u.code} – ${esc(usekName(u.code))}: požadavek na doplnění</b><div class="pre">${esc(u.chybi)}</div></div>`).join('')}
   ${shownU(c).filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span>
     ${canMgr(c)&&done(u)&&!closed?`<button class="btn sm" onclick="returnU('${c.id}','${u.code}')">Vrátit k dopracování</button>`:''}</div>${versionInner(lastV(u),u)}</div>`).join('')}`}
 function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
@@ -995,7 +997,8 @@ async function nedotOk(cid,code){const k=cid+code;
 /* akce referenta */
 const dlgBtns=(t,fn)=>`<div class="row" style="margin-top:6px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>${fn})">${t}</button></div>`;
 async function prechodA(cid,akce,o={}){await q(sb.rpc('prechod',{p:cid,akce,datum:o.datum||null,termin:o.termin||null,pozn:o.pozn||null}))}
-function vyzvaDlg(cid){modal(`<h2>Zaznamenat výzvu k doplnění</h2><div class="grid2"><label class="f"><span>Datum vydání výzvy</span><input id="d_dat" type="date" value="${today()}"></label>
+function vyzvaDlg(cid){const ch=getCase(cid).useky.filter(u=>u.state==='chybi');modal(`<h2>Zaznamenat výzvu k doplnění</h2>
+  ${ch.length?`<div class="view" style="margin:0 0 14px">${ch.map(u=>`<b>${u.code} – ${esc(usekName(u.code))}</b><div class="pre" style="margin-bottom:8px">${esc(u.chybi||'')}</div>`).join('')}</div>`:''}<div class="grid2"><label class="f"><span>Datum vydání výzvy</span><input id="d_dat" type="date" value="${today()}"></label>
   <label class="f"><span>Termín doplnění <em>(nepovinné)</em></span><input id="d_ter" type="date"></label></div>${dlgBtns('Zaznamenat výzvu',`vyzvaOk('${cid}')`)}`)}
 async function vyzvaOk(cid){const d=$('#d_dat').value;if(!d)return toast('Vyplňte datum vydání výzvy.');
   await prechodA(cid,'vyzva',{datum:d,termin:$('#d_ter').value});closeModal();await refresh();toast('Výzva zaznamenána')}
@@ -1135,7 +1138,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T16:50';
+const BUILD='2026-11-29T17:05';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
