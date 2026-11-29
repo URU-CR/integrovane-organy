@@ -121,6 +121,7 @@ td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .s-tint{background:var(--primary-tint);color:var(--text)}
 .s-dark{background:var(--primary-dark);color:#fff;font-weight:600}
 .s-dsh{background:var(--surface);border:1px dashed var(--neutral);color:var(--text-muted)}
+.ka{color:var(--dopl);font-weight:600}
 .pill{display:inline-block;margin-left:8px;padding:0 6px;font-size:11px;font-weight:600;background:var(--primary);color:#fff;vertical-align:1px}
 .pill.f{background:var(--dopl)}
 
@@ -811,10 +812,15 @@ function vList(){ui.tab=ui.tab||'open';
   ${ui.fo?fPanel(matrixCols()):''}
   <div id="mxw">${matrixHtml()}</div>`}
 
+function assignInfo(c){if(canMgr(c)||!isOpenC(c))return '';
+  const L=c.useky.filter(u=>sees(assigner(c,u))&&!(u.assignee===me&&assigner(c,u)===me)),many=L.length>1;
+  return L.map(u=>{const p=many?u.code+': ':'';
+    if(u.state==='nepridelen')return ` · <b class="ka">${p}k přidělení</b>`;
+    return u.assignee?` · ${p}přiděleno ${esc(user(u.assignee).name)}`:''}).join('')}
 function row(c,cols){const o=open===c.id,sh=shownU(c);
   const cell=k=>{const u=sh.find(x=>x.code===k);if(!u)return '<span class="c"></span>';const s=symOf(c,u);return `<span class="c">${sym(s,s?`${k}: ${resultText(c,u)}`:'')}</span>`};
   return `<div class="mitem${o?' open':''}"><button class="mr" aria-expanded="${o}" onclick="toggle('${c.id}')">
-    <span class="nm"><span class="t" title="${esc(c.zamer)}">${esc(c.zamer)}</span><span class="n">${esc(c.spz)}${c.owner===me?'':` · ${esc(user(c.owner).name)}`}${pill(c)}</span></span>
+    <span class="nm"><span class="t" title="${esc(c.zamer)}">${esc(c.zamer)}</span><span class="n">${esc(c.spz)}${c.owner===me?'':` · ${esc(user(c.owner).name)}`}${assignInfo(c)}${pill(c)}</span></span>
     <span class="lh">${lhutaCell(c)}</span>
     <span><span class="stl ${ST_CLS[c.state]}">${CASE_ST[c.state]}</span></span>
     ${cols.map(cell).join('')}<span class="c"><span class="car" aria-hidden="true"></span></span></button>
@@ -1091,7 +1097,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T15:30';
+const BUILD='2026-11-29T15:40';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
