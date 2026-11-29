@@ -813,10 +813,15 @@ function vList(){ui.tab=ui.tab||'open';
   <div id="mxw">${matrixHtml()}</div>`}
 
 function assignInfo(c){if(canMgr(c)||!isOpenC(c))return '';
-  const L=c.useky.filter(u=>sees(assigner(c,u))),many=L.length>1;
-  return L.map(u=>{const p=many?u.code+': ':'';
-    if(u.state==='nepridelen')return ` · <b class="ka">${p}k přidělení</b>`;
-    return u.assignee?` · ${p}přiděleno ${u.assignee===me?'mně':esc(user(u.assignee).name)}`:''}).join('')}
+  const L=c.useky.filter(u=>sees(assigner(c,u))||sees(u.assignee)),many=L.length>1;
+  return L.map(u=>{const p=many?u.code+': ':'',out=[];
+    if(sees(assigner(c,u))){if(u.state==='nepridelen')out.push(`<b class="ka">k přidělení</b>`);
+      else if(u.assignee)out.push(`přiděleno ${u.assignee===me?'mně':esc(user(u.assignee).name)}`)}
+    if(sees(u.assignee)){
+      if(u.state==='vraceno')out.push(`<b class="ka">vráceno k dopracování</b>`);
+      else if(u.state==='pise'&&u.draftAt)out.push(`<b class="ka">vyjádření rozpracováno, neodesláno</b>`);
+      else if(u.zmena&&done(u))out.push(`<b class="ka">nové podklady k posouzení</b>`)}
+    return out.length?` · ${p}${out.join(', ')}`:''}).join('')}
 function row(c,cols){const o=open===c.id,sh=shownU(c);
   const cell=k=>{const u=sh.find(x=>x.code===k);if(!u)return '<span class="c"></span>';const s=symOf(c,u);return `<span class="c">${sym(s,s?`${k}: ${resultText(c,u)}`:'')}</span>`};
   return `<div class="mitem${o?' open':''}"><button class="mr" aria-expanded="${o}" onclick="toggle('${c.id}')">
@@ -1097,7 +1102,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T15:45';
+const BUILD='2026-11-29T15:55';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
