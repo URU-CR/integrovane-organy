@@ -520,11 +520,11 @@ const hasHoles=h=>/<mark>/.test(sanitize(h));
 const tpl=h=>sanitize(h).replace(/\[([^\]<>]{1,60})\]/g,'<mark>[$1]</mark>');   // [místa k doplnění] → žlutě
 const legacy=s=>typeof s==='string'&&s&&!/<(p|ul|ol|br|b|i|u|li)\b/i.test(s)?s.split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join(''):(s||'');
 function normContent(d){d={...(d||{})};
-  ['oduvodneni','upozorneni','negativni'].forEach(f=>{d[f]=legacy(d[f])});
+  ['oduvodneni','upozorneni','negativni','postoupeni'].forEach(f=>{d[f]=legacy(d[f])});
   if(typeof d.podminky==='string')d.podminky=d.podminky.split(/\n+/).filter(x=>x.trim()).map(x=>({text:`<p>${esc(x.replace(/^\s*\d+[.)]\s*/,''))}</p>`,oduv:''}));
   if(!Array.isArray(d.podminky))d.podminky=[];
   return d}
-function cleanDraft(d){d={...d};['oduvodneni','upozorneni','negativni'].forEach(f=>{if(d[f])d[f]=sanitize(d[f])});
+function cleanDraft(d){d={...d};['oduvodneni','upozorneni','negativni','postoupeni'].forEach(f=>{if(d[f])d[f]=sanitize(d[f])});
   d.podminky=(d.podminky||[]).map(p=>({text:sanitize(p.text),oduv:sanitize(p.oduv)}));return d}
 const oduvPref=(i,h)=>{const s=sanitize(h);return s.startsWith('<p>')?s.replace(/^<p>/,`<p>Podmínka č. ${i+1} `):`<p>Podmínka č. ${i+1} </p>`+s};
 
@@ -544,8 +544,8 @@ function rteIn(el){const ds=el.dataset;
   else draft(ds.c,ds.u,ds.f,el.innerHTML)}
 
 /* podmínky jako seznam položek */
-const DRUH={podminka:'Podmínky',oduvodneni:'Odůvodnění',upozorneni:'Upozornění',negativni:'Negativní důvody'};
-const DRUH1={podminka:'Podmínka',oduvodneni:'Odůvodnění',upozorneni:'Upozornění',negativni:'Negativní důvody'};
+const DRUH={podminka:'Podmínky',oduvodneni:'Odůvodnění',upozorneni:'Upozornění',negativni:'Negativní důvody',postoupeni:'Odůvodnění postoupení'};
+const DRUH1={podminka:'Podmínka',oduvodneni:'Odůvodnění',upozorneni:'Upozornění',negativni:'Negativní důvody',postoupeni:'Odůvodnění postoupení'};
 const kartN=(code,druh)=>(S.texty||[]).filter(x=>x.usek===code&&x.druh===druh).length;
 const kartLink=(c,u,druh)=>kartN(u.code,druh)?`<a href="#" class="exa" onclick="pick('${c.id}','${u.code}','${druh}');return false">+ Z kartotéky</a>`:'';
 function condsEd(c,u){const a=u.draft.podminky||[],k=c.id+u.code,at=i=>`data-c="${c.id}" data-u="${u.code}" data-i="${i}"`;
@@ -896,6 +896,7 @@ function mgrActions(c){if(!canMgr(c))return '';
 function round1Actions(c,u){const k=c.id+u.code,v=ui.r1[k]||'';
   const opt=(val,s,t)=>`<label class="radio ${v===val?'on':''}"><input type="radio" name="r1_${k}" value="${val}" ${v===val?'checked':''} onchange="ui.r1['${k}']=this.value;render.force=true;render()">${sym(s)}<span>${t}</span></label>`;
   return `<div class="radios" role="radiogroup" aria-label="Posouzení podkladů ${u.code}">${opt('ok','ok','podklady úplné')}${opt('dopl','dopl','požaduje doplnění')}${opt('nedot','nedot','nejsou dotčeny')}${opt('ext','ext','postoupit externímu DO')}</div>
+    ${v==='ext'?`<div style="width:100%">${txtEd(c,u,'postoupeni','Odůvodnění postoupení','Proč se věc postupuje externímu dotčenému orgánu…',70)}</div>`:''}
     ${v==='dopl'?`<label class="f" style="width:100%;margin:0"><span>Co je potřeba doplnit</span><textarea id="r1t_${k}" oninput="ui.r1t['${k}']=this.value">${esc(ui.r1t[k]||'')}</textarea></label>`:''}
     <button class="btn pri" ${v?'':'disabled'} onclick="act(()=>saveR1('${c.id}','${u.code}'))">Uložit posouzení</button>`}
 function doActions(c){return c.useky.filter(u=>actFor(c,u)).map(u=>{const w=forWho(c,u),t=x=>`<p class="next">${w?esc(w)+': ':''}${x}</p>`;
@@ -915,7 +916,7 @@ function ugrid(c){const closed=!isOpenC(c);
     const who=canAssign?`<select aria-label="Zpracovatel ${u.code}" onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">vyberte zpracovatele</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`
       :u.assignee?`<span class="who2">${esc(user(u.assignee).name)}</span>`:'';
     const rt=resultText(c,u);
-    const res=`<span class="res">${rt||'v přípravě'}</span>`,vb=(v&&(done(u)||u.zmena)?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${ui.open[key]?'skrýt vyjádření':'zobrazit vyjádření'}</button>`:'');
+    const res=`<span class="res">${rt||'v přípravě'}</span>`,vb=(v&&(done(u)||u.zmena||u.state==='postoupeno')?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${ui.open[key]?'skrýt vyjádření':'zobrazit vyjádření'}</button>`:'');
     const za=u.assignee&&u.assignee!==me&&sees(u.assignee)&&!closed&&(['kontrola','pise','vraceno'].includes(u.state)||(u.zmena&&done(u)))
       ?` <button class="lb m" onclick="ui.za['${key}']=!ui.za['${key}'];render.force=true;render()">${ui.za[key]?'zavřít':'upravit za zpracovatele'}</button>`:'';
     return `<div class="ug"><b title="${esc(usekName(u.code))}">${u.code}</b><span>${res}${who?(canAssign?' ':', ')+who:''}${vb}${za}</span></div>`}).join('')}</div>
@@ -975,9 +976,18 @@ async function saveR1(cid,code){const k=cid+code,v=ui.r1[k],upd=x=>q(sb.from('pr
     return modal(`<h2>Odeslat vyjádření – nejsou dotčeny</h2><p>Veřejné zájmy úseku ${esc(usekName(code))} nejsou dotčeny. Vyjádření se uloží s vaším jménem a kvalifikací.</p>
       <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
       <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>nedotOk('${cid}','${code}'))">Odeslat vyjádření</button></div>`)}
-  else if(v==='ext'){await addLog(cid,`${code}: postoupeno externímu DO`);await upd({podklady:'postoupeno',stav:'postoupeno'})}
+  else if(v==='ext'){const u=getU(getCase(cid),code),t=u.draft.postoupeni||'',m=ME();
+    if(!htmlText(t))return toast('Doplňte odůvodnění postoupení.');
+    if(hasHoles(t))return toast('Doplňte žlutě vyznačená místa ([…]).');
+    if(!m.kval)return modal(`<h2>Chybí kvalifikace</h2><p>U vašeho účtu není vyplněna odborná kvalifikace. Požádejte správce o doplnění.</p><div class="row"><span class="sp"></span><button class="btn pri" onclick="closeModal()">Zpět</button></div>`);
+    return modal(`<h2>Postoupit externímu DO – ${esc(usekName(code))}</h2><p>Postoupení s odůvodněním se uloží s vaším jménem a kvalifikací. Úsek se tím pro tento případ uzavře.</p>
+      <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
+      <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>extOk('${cid}','${code}'))">Postoupit</button></div>`)}
   else return;
   delete ui.r1[k];delete ui.r1t[k];await refresh();toast('Posouzení uloženo')}
+async function extOk(cid,code){const k=cid+code,u=getU(getCase(cid),code);clearTimeout(saveT[code]);
+  await q(sb.from('verze').insert({pripad_id:cid,code,content:{zajmy:'Postoupeno externímu DO',zmocneni:'',podminky:[],oduvodneni:sanitize(u.draft.postoupeni||''),upozorneni:'',negativni:''}}));
+  delete ui.r1[k];delete localDraft[k];closeModal();await refresh();toast('Postoupeno externímu DO')}
 async function nedotOk(cid,code){const k=cid+code;
   await q(sb.from('verze').insert({pripad_id:cid,code,content:{zajmy:'Nejsou dotčeny',zmocneni:'',podminky:[],oduvodneni:'',upozorneni:'',negativni:''}}));
   delete ui.r1[k];closeModal();await refresh();toast('Vyjádření odesláno')}
@@ -1125,7 +1135,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T16:35';
+const BUILD='2026-11-29T16:50';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
