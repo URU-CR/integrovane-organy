@@ -4,174 +4,206 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Integrované orgány – koordinované stanovisko</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--text:#1c2330;--muted:#677084;--line:#e3e6ec;--accent:#1f5fbf;--accent-soft:#e8f0fc;
---ok:#167a46;--ok-soft:#e5f5ec;--warn:#a85d00;--warn-soft:#fdf1e0;--bad:#b42318;--bad-soft:#fdeceb;--gray-soft:#eef0f3;--r:8.5px}
+:root{
+  --bg:#EDF0F3;--surface:#FFFFFF;--surface-alt:#F6F8FA;--row-open:#F3F6FA;
+  --text:#1B2430;--text-muted:#4A5565;--text-soft:#5B6676;
+  --line:#D6DCE3;--line-soft:#E4E8ED;
+  --header:#1B2430;--header-active:#34404F;--header-text-muted:#C7CFD9;
+  --primary:#24508A;--primary-dark:#163A68;--primary-tint:#E6EDF5;
+  --cond:#E08A1E;--dopl:#B05E0A;--danger:#A8322A;--neutral:#8A94A3;--neutral-strong:#3A4452;
+  --button-border:#B8C1CC}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;color:var(--text);background:var(--bg);line-height:1.45}
-button,input,select,textarea{font:inherit;color:inherit}
-a{color:var(--accent)}
-.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.top .in{max-width:1120px;margin:0 auto;padding:8.5px 17px;display:flex;align-items:center;gap:20.5px}
-.brand{font-weight:700;letter-spacing:-.01em}
-.brand small{display:block;font-weight:400;color:var(--muted);font-size:10px}
-.nav{display:flex;gap:3.5px}
-.nav button{border:0;background:none;padding:7px 10px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:500}
-.nav button.on{background:var(--accent-soft);color:var(--accent)}
-.nav .cnt{display:inline-block;min-width:17px;padding:0 5px;margin-left:5px;border-radius:8.5px;background:var(--accent);color:#fff;font-size:10px;text-align:center}
-.who{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}
-.who select{padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:#fff}
-.demo{background:#fff8e1;border-bottom:1px solid #f1e2b0;font-size:11px;color:#7a5a00;text-align:center;padding:4px}
-main{max-width:1120px;margin:0 auto;padding:20.5px 17px 51px}
-h1{font-size:20.5px;margin:0 0 3.5px;letter-spacing:-.01em}
-h2{font-size:14.5px;margin:0 0 10px}
-.sub{color:var(--muted);margin:0 0 17px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15.5px 17px;margin-bottom:13.5px}
+html{font-variant-numeric:tabular-nums}
+body{margin:0;font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;color:var(--text);background:var(--bg);line-height:1.45;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
+a{color:var(--primary)}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1{font-size:20px;font-weight:600;margin:0 0 4px}
+h2{font-size:16px;font-weight:600;margin:0 0 10px}
+.sub{color:var(--text-muted);margin:0 0 16px}
+.muted{color:var(--text-muted)}.small{font-size:13px}
+.t-bad{color:var(--danger)}.t-warn{color:var(--dopl)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sp{flex:1}
-.btn{border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:7px;cursor:pointer;font-weight:500;white-space:nowrap}
-.btn:hover{border-color:#c5cbd6}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn.pri:hover{background:#174f9f}
-.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-.btn.bad{color:var(--bad);border-color:#f0c4c0}
-.btn.sm{padding:4px 8.5px;font-size:11px}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.badge{display:inline-block;padding:2px 7.5px;border-radius:17px;font-size:10.5px;font-weight:600;background:var(--gray-soft);color:var(--muted);white-space:nowrap}
-.b-blue{background:var(--accent-soft);color:var(--accent)}.b-ok{background:var(--ok-soft);color:var(--ok)}
-.b-warn{background:var(--warn-soft);color:var(--warn)}.b-bad{background:var(--bad-soft);color:var(--bad)}
-table{width:100%;border-collapse:collapse}
-th{text-align:left;font-size:10.5px;color:var(--muted);font-weight:600;padding:7px 8.5px;border-bottom:1px solid var(--line)}
-td{padding:8.5px;border-bottom:1px solid var(--line);vertical-align:top}
-tr.click{cursor:pointer}tr.click:hover td{background:#fafbfc}
-.muted{color:var(--muted)}.small{font-size:11px}
-.task{display:flex;gap:12px;align-items:center;padding:12px 13.5px;border:1px solid var(--line);border-radius:var(--r);background:#fff;margin-bottom:8.5px;cursor:pointer}
-.task:hover{border-color:#b9c6dc}
-.task .ic{width:30.5px;height:30.5px;border-radius:7.5px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700;flex:none}
-.task .t{font-weight:600}
-.empty{text-align:center;color:var(--muted);padding:34px 8.5px}
-.steps{display:flex;gap:5px;margin:13.5px 0 3.5px;flex-wrap:wrap}
-.step{flex:1;min-width:102px;font-size:10.5px;padding:6px 8.5px;border-radius:7px;background:var(--gray-soft);color:var(--muted);font-weight:600}
-.step.done{background:var(--ok-soft);color:var(--ok)}.step.cur{background:var(--accent);color:#fff}
-.next{background:var(--accent-soft);border:1px solid #c9daf5;color:#173f7d;border-radius:var(--r);padding:10px 13.5px;margin-bottom:13.5px}
-.next b{display:block;margin-bottom:2px}
-.meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(153px,1fr));gap:8.5px 17px;margin-top:10px}
-.meta div span{display:block;font-size:10px;color:var(--muted)}
-label.f{display:block;margin-bottom:10px}
-label.f span{display:block;font-size:11px;font-weight:600;margin-bottom:3.5px}
-label.f em{font-style:normal;font-weight:400;color:var(--muted)}
-input[type=text],input[type=date],input[type=number],input[type=email],select,textarea{width:100%;padding:7px 8.5px;border:1px solid #cfd5df;border-radius:7px;background:#fff}
-textarea{min-height:76.5px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:2px solid #b8cff2;border-color:var(--accent)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 13.5px}
-.chips{display:flex;flex-wrap:wrap;gap:7px}
-.chip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:7px;padding:6px 8.5px;cursor:pointer;background:#fff}
-.chip.on{border-color:var(--accent);background:var(--accent-soft)}
-.work{border:2px solid #c9daf5}
-.warnbox{background:var(--warn-soft);border-radius:7px;padding:8.5px 10px;color:#6d3d00;font-size:12px;margin:8.5px 0}
-.okbox{background:var(--ok-soft);border-radius:7px;padding:8.5px 10px;color:#0e5532;font-size:12px;margin:8.5px 0}
-.view{background:#fafbfc;border:1px solid var(--line);border-radius:7px;padding:10px 12px;margin-top:7px;font-size:12px}
-.view h4{margin:8.5px 0 3.5px;font-size:11px;color:var(--muted)}
-.view h4:first-child{margin-top:0}
-.pre{white-space:pre-wrap}
-.saved{font-size:10.5px;color:var(--muted)}
-.log li{margin-bottom:5px}
-#modal .bg{position:fixed;inset:0;background:rgba(20,26,38,.45);display:grid;place-items:center;z-index:20;padding:17px}
-#modal .box{background:#fff;border-radius:10px;max-width:560px;width:100%;padding:18.5px 20.5px;max-height:90vh;overflow:auto}
-#modal .box h2{margin-bottom:12px}
-#toast{position:fixed;bottom:17px;left:50%;transform:translateX(-50%);background:#1c2330;color:#fff;padding:8.5px 13.5px;border-radius:7px;font-size:12px;display:none;z-index:30}
-.hash{font-family:ui-monospace,Menlo,monospace;font-size:10px;word-break:break-all;color:var(--muted)}
-@media(max-width:720px){.grid2{grid-template-columns:1fr}.top .in{flex-wrap:wrap}}
+.empty{padding:40px 16px;text-align:center;color:var(--text-muted)}
 
-.top .in{gap:12px}.brand{font-size:13.5px}
-.lnk{border:0;background:none;color:var(--muted);cursor:pointer;padding:5px 7px;border-radius:5px;font-weight:500}.lnk:hover,.lnk.on{color:var(--accent);background:var(--accent-soft)}
-.seg{display:inline-flex;background:var(--gray-soft);border-radius:7px;padding:3px}.seg button{border:0;background:none;padding:5px 10px;border-radius:5px;cursor:pointer;color:var(--muted);font-weight:500}.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.list{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.case{border-bottom:1px solid var(--line)}.case:last-child{border-bottom:0}
-.case .head{display:grid;grid-template-columns:1fr auto 127.5px 76.5px;gap:12px;align-items:center;padding:10px 13.5px;cursor:pointer;border-left:3px solid transparent}
-.case .head:hover{background:#fafbfc}.case.act .head{border-left-color:var(--accent)}
-.case.open .head{background:#f7f9fc}
-.nm{display:flex;flex-direction:column;min-width:0}.spz{font-weight:600;line-height:1.35}.zam{line-height:1.35}.st{font-size:11px;color:var(--muted)}.dl{font-size:11px;text-align:right}
-.us{display:flex;gap:3.5px;flex-wrap:wrap;justify-content:flex-end}.dot{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--gray-soft);color:var(--muted)}
-.dot.b-ok{background:var(--ok-soft);color:var(--ok)}.dot.b-blue{background:var(--accent-soft);color:var(--accent)}.dot.b-warn{background:var(--warn-soft);color:var(--warn)}.dot.b-bad{background:var(--bad-soft);color:var(--bad)}
-.t-bad{color:var(--bad)}.t-warn{color:var(--warn)}
-.case .body{padding:5px 13.5px 12px 16px;background:#f7f9fc;border-top:1px solid var(--line)}
-.files{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:7px 0}
-.file{background:#fff;border:1px solid var(--line);border-radius:5px;padding:3.5px 7px;font-size:11.5px}.file a{text-decoration:none}.file.del{color:var(--muted);text-decoration:line-through}
-.file .x{margin-left:5px;color:var(--muted)}.file .x:hover{color:var(--bad)}
-.acts{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8.5px}
-.chk{display:inline-flex;gap:5px;align-items:center;font-weight:600;cursor:pointer}
-.chip.sm{padding:3px 7.5px;font-size:11px}
-table.ut{background:#fff;border:1px solid var(--line);border-radius:7px;border-collapse:separate;border-spacing:0;margin-top:3.5px}
-table.ut td{padding:6px 8.5px;vertical-align:middle}table.ut tr:last-child td{border-bottom:0}
-table.ut td.code{font-weight:700;width:47.5px}table.ut td.r{text-align:right;white-space:nowrap}table.ut select{width:auto;min-width:170px;padding:3.5px 7px}
-.work{display:flex;gap:8.5px;align-items:center;background:#fff;border:1px solid #c9daf5;border-radius:7px;padding:8.5px 10px;margin:7px 0}
-.work.col{flex-direction:column;align-items:stretch}.work.warn{border-color:#f1d3a8;background:var(--warn-soft)}
-.work .row{gap:7px}input.auto{width:auto;padding:3.5px 7px}
-.hist{font-size:11px;margin:8.5px 0 0;padding-left:15.5px}.hist li{margin-bottom:3px}
+/* horní lišta */
+.top{background:var(--header);color:#fff;position:sticky;top:0;z-index:5}
+.top .in{max-width:1400px;margin:0 auto;padding:0 24px;min-height:48px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.brand{font-size:16px;font-weight:600;margin-right:18px;cursor:pointer;background:none;border:0;color:#fff;padding:0}
+.tab{background:none;border:0;color:#fff;padding:7px 12px;cursor:pointer;font-size:14px}
+.tab:hover{background:var(--header-active)}.tab.on{background:var(--header-active)}
+.tab.lite{color:var(--header-text-muted)}
+.who{color:#fff;font-size:14px;margin:0 6px 0 12px}
+main{max-width:1400px;margin:0 auto;padding:20px 24px 56px}
+
+/* tlačítka a formuláře */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 14px;border:1px solid var(--button-border);background:var(--surface);border-radius:0;cursor:pointer;font-weight:500;white-space:nowrap;line-height:1.2;text-decoration:none;color:var(--text)}
+.btn:hover{border-color:var(--text-soft)}
+.btn.pri,.btn.ok{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.btn.pri:hover,.btn.ok:hover{background:var(--primary-dark);border-color:var(--primary-dark)}
+.btn.bad{color:var(--danger)}
+.btn.sm{min-height:30px;padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.wait{opacity:.6;pointer-events:none;cursor:progress}
+.lb{background:none;border:0;padding:0;color:var(--primary);text-decoration:underline;cursor:pointer;font-size:13px}
+.lb.m{color:var(--text-muted)}
+label.f{display:block;margin-bottom:12px}
+label.f>span{display:block;font-size:13px;font-weight:500;margin-bottom:4px}
+label.f em{font-style:normal;font-weight:400;color:var(--text-muted)}
+input[type=text],input[type=date],input[type=number],input[type=email],input[type=password],select,textarea{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--button-border);border-radius:0;background:var(--surface)}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:0;border-color:var(--primary)}
+input.auto{width:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--button-border);padding:5px 9px;cursor:pointer;background:var(--surface)}
+.chip.on{border-color:var(--primary);background:var(--primary-tint)}
+.chip.sm{padding:3px 8px;font-size:13px}
+.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.card{background:var(--surface);border:1px solid var(--line);padding:16px 18px;margin-bottom:14px}
+.badge{display:inline-block;padding:1px 7px;font-size:12px;font-weight:500;background:var(--surface-alt);color:var(--text-muted);border:1px solid var(--line);white-space:nowrap}
+.b-blue,.b-ok{background:var(--primary-tint);color:var(--text);border-color:var(--primary-tint)}
+.b-warn{color:var(--dopl);border-color:var(--dopl);background:var(--surface)}
+.b-bad{color:var(--danger);border-color:var(--danger);background:var(--surface)}
+.badge.new{background:var(--primary);color:#fff;border-color:var(--primary)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--text-muted);font-weight:600;padding:7px 9px;border-bottom:1px solid var(--line)}
+td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+.warnbox{border:1px solid var(--dopl);background:var(--surface);padding:9px 11px;color:var(--text);margin:8px 0}
+.meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 18px;margin-top:10px}
+.meta div span{display:block;font-size:12px;color:var(--text-muted)}
+.hash{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--text-soft)}
+
+/* legenda */
+.legend{display:flex;flex-wrap:wrap;gap:14px 34px;align-items:flex-start;margin-bottom:18px}.legend>.btn{align-self:flex-end}
+.lg h3{font-size:13px;font-weight:600;margin:0 0 5px}
+.lg div{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-muted);line-height:1.9}
+.lg .sym{transform:scale(.8)}
+
+/* symboly */
+.sym{display:inline-block;width:18px;height:18px;position:relative;flex:none;vertical-align:middle}
+.sym svg{display:block}
+.s-empty{border:1.5px solid var(--neutral)}
+.s-half{border:1.5px solid var(--primary);background:linear-gradient(90deg,var(--primary) 50%,transparent 50%)}
+.s-full{background:var(--primary)}
+.s-circ{background:var(--cond);border-radius:50%}
+.s-tri{width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:18px solid var(--danger)}
+.s-dash{display:inline-flex;align-items:center;justify-content:center}.s-dash::before{content:"";width:14px;height:3px;background:var(--neutral)}
+
+/* matice */
+.mx{background:var(--surface);border:1px solid var(--line);overflow-x:auto}
+.mxin{min-width:var(--mw,1080px)}
+.mh,.mr{display:grid;grid-template-columns:var(--cols);align-items:center}
+.mh{background:var(--surface-alt);border-bottom:1px solid var(--line);font-size:13px;font-weight:600;min-height:44px}
+.mh>span,.mr>span{padding:0 10px}
+.mh .c,.mr .c{text-align:center;padding:0;display:flex;justify-content:center}
+.mitem{border-bottom:1px solid var(--line-soft)}.mitem:last-child{border-bottom:0}
+.mr{width:100%;min-height:58px;background:var(--surface);border:0;text-align:left;cursor:pointer;padding:6px 0;font-size:14px}
+.mr:hover{background:var(--row-open)}
+.mitem.open .mr,.mitem.open{background:var(--row-open)}
+.mr .nm{display:flex;flex-direction:column;min-width:0;padding-left:20px}
+.mr .t{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mr .n{font-size:12px;color:var(--text-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mr .lh{display:flex;flex-direction:column}.mr .lh small{font-size:12px;color:var(--text-soft)}
+.mr .lh b{font-weight:400}.mr .lh b.late{color:var(--danger);font-weight:600}
+.car{display:inline-block;width:10px;height:10px;border-right:1.5px solid var(--text-muted);border-bottom:1.5px solid var(--text-muted);transform:rotate(45deg) translate(-2px,-2px)}
+.mitem.open .car{transform:rotate(225deg) translate(-2px,-2px)}
+.stl{display:inline-block;font-size:13px;padding:3px 8px;border:1px solid transparent;white-space:nowrap}
+.s-out{background:var(--surface);border-color:var(--button-border);color:var(--text-muted)}
+.s-tint{background:var(--primary-tint);color:var(--text)}
+.s-dark{background:var(--primary-dark);color:#fff;font-weight:600}
+.s-dsh{background:var(--surface);border:1px dashed var(--neutral);color:var(--text-muted)}
+.pill{display:inline-block;margin-left:8px;padding:0 6px;font-size:11px;font-weight:600;background:var(--primary);color:#fff;vertical-align:1px}
+.pill.f{background:var(--dopl)}
+
+/* detail */
+.det{padding:6px 20px 20px}
+.dcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px}
+.dl{display:flex;flex-direction:column;gap:6px;color:var(--text-muted)}
+.dl .next{color:var(--text);font-weight:500;margin:8px 0 2px}
+.dl .acts{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:4px}
+.dl .links{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.idl{display:flex;align-items:center;gap:6px;font-size:13px}
+.idl code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);padding:1px 6px;user-select:all}
+.cpy{border:0;background:none;color:var(--text-muted);cursor:pointer;padding:3px;display:inline-flex}.cpy:hover{color:var(--primary)}
+.ugr{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-content:start}
+.ug{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line-soft);min-height:42px}
+.ug>b{color:var(--primary);font-weight:700}
+.ug .who2{color:var(--text-muted)}
+.ug select{min-height:32px;padding:4px 8px;width:auto;max-width:100%}
+.ug .res{font-weight:500}
+.panel{background:var(--surface);border:1px solid var(--line);margin-top:16px}
+.panel>.ph{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap}
+.panel>.ph h3{font-size:14px;font-weight:600;margin:0}
+.panel>.pb{padding:12px}
+.frow{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line-soft);font-size:13px}.frow:last-child{border-bottom:0}
+.frow a{text-decoration:none}.frow .ic{color:var(--text-muted);padding:0 4px;text-decoration:none}.frow .ic:hover{color:var(--primary)}.frow .x:hover{color:var(--danger)}
+.frow.del{color:var(--text-muted);text-decoration:line-through}
+.flist{max-height:340px;overflow:auto}
+.radios{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px}
+.radio{display:flex;align-items:center;gap:10px;padding:6px 8px;cursor:pointer;color:var(--text);border:1px solid transparent}
+.radio:hover{background:var(--surface-alt)}
+.radio input{margin:0}
+.radio.on{border-color:var(--line);background:var(--surface)}
+.radios.h{flex-direction:row;flex-wrap:wrap;gap:6px}
+.radios.h .radio{border-color:var(--line)}
+.work{display:flex;flex-direction:column;gap:10px}
+.work .row{gap:8px}
+.view{background:var(--surface);border:1px solid var(--line);padding:12px 14px;margin-top:10px;font-size:14px}
+.view h4{margin:10px 0 4px;font-size:13px;color:var(--text-muted);font-weight:600}.view h4:first-child{margin-top:0}
+ol.vc{padding-left:20px;margin:0}ol.vc li{margin-bottom:4px}
+.hist{font-size:13px;margin:10px 0 0;padding-left:16px;color:var(--text-muted)}.hist li{margin-bottom:3px}
+.saved{font-size:12px;color:var(--text-soft)}
+
+/* editor */
+.zm{display:flex;gap:10px;align-items:center}.zm span{font-size:13px;font-weight:500;color:var(--text-muted);white-space:nowrap}.zm input{flex:1}
+.zmset{margin-top:6px;font-size:13px;min-height:32px!important;padding:4px 8px!important}
+.exl{display:flex;gap:16px;font-size:13px}.exl a{color:var(--text-muted);text-decoration:none}.exl a:hover{color:var(--primary)}
+.tl{font-size:13px;font-weight:500;color:var(--text-muted)}
+.tlr{display:flex;align-items:baseline;gap:14px;margin-bottom:-4px}
+.exa{font-size:13px;color:var(--text-muted);text-decoration:none}.exa:hover{color:var(--primary)}
+.rte{position:relative;border:1px solid var(--button-border);background:var(--surface)}
+.rte:focus-within{outline:2px solid var(--primary);outline-offset:-1px}
+.rtb{position:absolute;right:6px;top:-30px;display:flex;align-items:center;gap:1px;padding:2px 4px;border:1px solid var(--line);background:var(--surface);visibility:hidden;z-index:3}
+.rte:focus-within .rtb{visibility:visible}
+.rtb button{border:0;background:none;min-width:26px;height:24px;padding:0 5px;cursor:pointer;color:var(--text-muted);font-size:13px}.rtb button:hover{background:var(--surface-alt);color:var(--text)}
+.rts{width:1px;height:14px;background:var(--line);margin:0 4px}
+.rta{padding:8px 10px;outline:none;line-height:1.5}.rta:empty:before{content:attr(data-ph);color:var(--neutral)}
+.rta p,.rt p{margin:0 0 6px}.rta p:last-child,.rt p:last-child{margin-bottom:0}.rta ul,.rta ol,.rt ul,.rt ol{margin:0 0 6px;padding-left:22px}
+mark{background:var(--primary-tint);color:var(--dopl);font-weight:600;padding:0 2px;outline:1px dashed var(--dopl)}
+.conds{display:flex;flex-direction:column;gap:8px}.cond{display:flex;gap:8px;align-items:flex-start}
+.cn{font-weight:700;padding-top:8px;min-width:18px;text-align:right}.cb{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+.ca{display:flex;flex-direction:column;gap:2px;padding-top:2px}.ca button{border:1px solid var(--line);background:var(--surface);width:26px;height:22px;cursor:pointer;color:var(--text-muted);font-size:12px;line-height:1}.ca button:hover:not(:disabled){color:var(--primary);border-color:var(--primary)}.ca button:disabled{opacity:.35}
+.kitem{padding:9px 12px;border:1px solid var(--line);margin-bottom:6px;cursor:pointer;background:var(--surface)}.kitem:hover{border-color:var(--primary)}
+.klist{max-height:55vh;overflow:auto;margin-top:8px}
+
+/* nastavení */
+.ugrp{padding:3px 0}.ftog{text-decoration:none;color:var(--text);font-weight:600;display:inline-block;padding:3px 0}
+.fcar{display:inline-block;width:12px;color:var(--text-muted)}
+table.ut{background:var(--surface);border:1px solid var(--line)}
+table.ut td{padding:7px 9px;vertical-align:middle}table.ut td.r{text-align:right;white-space:nowrap}
+
+/* dialogy, náhled, hlášky */
+#modal .bg{position:fixed;inset:0;background:rgba(27,36,48,.5);display:grid;place-items:center;z-index:20;padding:18px}
+#modal .box{background:var(--surface);max-width:560px;width:100%;padding:20px 22px;max-height:90vh;overflow:auto}
+#modal .box.mid{max-width:820px}
+#modal .box h2{margin-bottom:14px}
 #modal .box textarea{margin-bottom:10px}
-@media(max-width:820px){.case .head{grid-template-columns:1fr auto}.case .nm{grid-column:1/-1}.case .us,.case .st{display:none}}
-.fsec{background:#fff;border:1px solid var(--line);border-radius:7px;margin:7px 0}
-.fhead{display:flex;align-items:center;gap:6px;padding:6px 9px;flex-wrap:wrap}.fhead .idsep{margin:0 4px}.ftog{text-decoration:none;color:var(--text);font-weight:600}.car{display:inline-block;width:10px;color:var(--muted)}
-.flist{border-top:1px solid var(--line);max-height:320px;overflow:auto}
-.frow{display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--line);font-size:12.5px}.frow:last-child{border-bottom:0}
-.frow a{text-decoration:none}.frow .ic{color:var(--muted);font-size:14px;padding:0 3px}.frow .ic:hover{color:var(--accent)}.frow .x:hover{color:var(--bad)}.frow.del{color:var(--muted);text-decoration:line-through}
 #modal .box.wide{max-width:none;width:94vw;height:92vh;display:flex;flex-direction:column;padding:12px}
 .pvbar{display:flex;align-items:center;gap:6px;margin-bottom:9px}.pvname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50%}
-.pvbody{flex:1;display:flex;background:#eef0f3;border-radius:6px;overflow:hidden}.pvbody iframe{flex:1;border:0;background:#fff}
-.pill{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;background:#fde7d0;color:#a14a00;vertical-align:1px}
-.pill::before{content:"●";margin-right:4px;font-size:8px;vertical-align:1px}.pill.f{background:var(--accent);color:#fff}
-.badge.new{background:var(--accent);color:#fff}
-.ref{font-weight:400;color:var(--muted);margin-left:8px}.ref::before{content:"· ";}
-.ugrp{padding:3px 0}.ugrp .ftog{display:inline-block;padding:3px 0}
-.list{overflow:visible}
-.case.open{position:relative;margin:12px -8px;border:1px solid var(--accent);border-radius:9px;box-shadow:0 8px 24px rgba(31,95,191,.16);background:#fff;z-index:1}
-.case.open .head{background:var(--accent-soft);border-left-color:transparent;border-radius:8px 8px 0 0}
-.case.open .head:hover{background:var(--accent-soft)}
-.case.open .body{background:#fff;border-top:1px solid #c9daf5;border-radius:0 0 8px 8px}
-.case.open + .case{border-top:1px solid var(--line)}
-.list{background:transparent;border:0;border-radius:0}
-.list .case{background:#fff;border:1px solid var(--line);border-bottom:0}
-.list .case:first-child,.list .case.open+.case{border-top-left-radius:9px;border-top-right-radius:9px}
-.list .case:last-child,.list .case:has(+.case.open){border-bottom:1px solid var(--line);border-bottom-left-radius:9px;border-bottom-right-radius:9px}
-.list .case:first-child .head,.list .case.open+.case .head{border-top-left-radius:8px}
-.list .case:last-child .head,.list .case:has(+.case.open) .head{border-bottom-left-radius:8px}
-.list .case.open{border:1px solid var(--accent)}
-.zm{display:flex;gap:8px;align-items:center}.zm span{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.zm input{flex:1}
-.zmset{margin-top:5px;font-size:12px;padding:4px 7px}
-.exl{display:flex;gap:14px;font-size:12px}.exl a{color:var(--muted);text-decoration:none}.exl a:hover{color:var(--accent)}
-.tl{font-size:11.5px;font-weight:600;color:var(--muted);margin:2px 0 -6px}
-.rte{border:1px solid #cfd5df;border-radius:7px;background:#fff}.rte:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px #d6e4f8}
-.rtb{display:flex;align-items:center;gap:1px;padding:2px 4px;border-bottom:1px solid var(--line);background:#fafbfc;border-radius:7px 7px 0 0}
-.rtb button{border:0;background:none;min-width:24px;height:22px;padding:0 5px;border-radius:4px;cursor:pointer;color:#4a5263;font-size:12px}.rtb button:hover{background:var(--gray-soft);color:var(--text)}
-.rts{width:1px;height:14px;background:var(--line);margin:0 4px}
-.rta{padding:7px 10px;outline:none;line-height:1.5}.rta:empty:before{content:attr(data-ph);color:#9aa3b2}
-.rta p,.rt p{margin:0 0 6px}.rta p:last-child,.rt p:last-child{margin-bottom:0}.rta ul,.rta ol,.rt ul,.rt ol{margin:0 0 6px;padding-left:22px}
-mark{background:#ffe97a;border-radius:3px;padding:0 2px}
-.conds{display:flex;flex-direction:column;gap:8px}.cond{display:flex;gap:8px;align-items:flex-start}
-.cn{font-weight:700;padding-top:32px;min-width:16px;text-align:right}.cb{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
-.ca{display:flex;flex-direction:column;gap:2px;padding-top:28px}.ca button{border:1px solid var(--line);background:#fff;border-radius:5px;width:24px;height:21px;cursor:pointer;color:var(--muted);font-size:12px;line-height:1}.ca button:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}.ca button:disabled{opacity:.35}
-.exa{font-size:12px;color:var(--muted);text-decoration:none}.exa:hover{color:var(--accent)}
-.tlr{display:flex;align-items:baseline;gap:12px;margin-bottom:-4px}.tlr .tl{margin:0}
-.kitem{padding:8px 11px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;cursor:pointer;background:#fff}.kitem:hover{border-color:var(--accent)}
-.klist{max-height:55vh;overflow:auto;margin-top:8px}#modal .box.mid{max-width:820px}
-ol.vc{padding-left:20px;margin:0}ol.vc li{margin-bottom:4px}
-.rte{position:relative}
-.rtb{position:absolute;right:6px;top:-25px;border:1px solid var(--line);border-radius:7px;box-shadow:0 2px 8px rgba(0,0,0,.08);visibility:hidden;opacity:0;transition:opacity .12s;z-index:3;background:#fff}
-.rte:focus-within .rtb{visibility:visible;opacity:1}
-.cn{padding-top:8px}.ca{padding-top:2px}
-.idbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 10px;margin:7px 0;flex-wrap:wrap}
-.idbar code,.fhead code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:600;background:var(--accent-soft);color:#173f7d;padding:2px 7px;border-radius:5px;user-select:all}
-.tl2{font-size:11.5px;color:var(--muted);font-weight:600}.idsep{width:1px;height:16px;background:var(--line);margin:0 4px}
-.btn.wait{position:relative;color:transparent!important;pointer-events:none}
-.btn.wait::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-7px 0 0 -7px;border:2px solid currentColor;border-color:#fff #fff transparent transparent;border-radius:50%;animation:spin .7s linear infinite}
-.btn:not(.pri):not(.ok).wait::after{border-color:var(--accent) var(--accent) transparent transparent}
-@keyframes spin{to{transform:rotate(360deg)}}
-#upd{position:sticky;top:0;z-index:40;background:#fff8e1;border-bottom:1px solid #f1e2b0;color:#6d4c00;text-align:center;padding:6px;font-size:13px}#upd .btn{margin-left:8px}
-.cpy{border:0;background:none;color:var(--muted);cursor:pointer;padding:3px;border-radius:5px;display:inline-flex;margin-left:-4px}.cpy:hover{color:var(--accent);background:var(--accent-soft)}
-@media print{.top,.demo,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
+.pvbody{flex:1;display:flex;background:var(--bg);overflow:hidden}.pvbody iframe{flex:1;border:0;background:#fff}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--header);color:#fff;padding:9px 14px;font-size:14px;display:none;z-index:30}
+#upd{position:sticky;top:0;z-index:40;background:var(--primary-tint);border-bottom:1px solid var(--line);color:var(--text);text-align:center;padding:6px;font-size:14px}#upd .btn{margin-left:8px}
+@media(max-width:820px){.det{position:sticky;left:0;width:calc(100vw - 26px)}.dcols{grid-template-columns:1fr}.ugr{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.top .in,main{padding-left:12px;padding-right:12px}.btn{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{.top,.noprint,#upd{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
 </style>
 </head>
 <body>
@@ -186,10 +218,10 @@ ol.vc{padding-left:20px;margin:0}ol.vc li{margin-bottom:4px}
    ========================================================= */
 const KEY='io-app-v1', SKEY='io-app-session';
 const ROLE={urednik:'Úředník',koordinator:'Koordinátor',prispevatel:'Přispěvatel',admin:'Správce'};
-const CASE_ST={priprava:'Příprava',kontrola:'Kontrola podkladů',prispevky:'Zpracování příspěvků',sestaveni:'K sestavení',uzavreno:'Uzavřeno'};
-const CASE_TONE={priprava:'',kontrola:'b-warn',prispevky:'b-blue',sestaveni:'b-ok',uzavreno:''};
-const U_ST={nepridelen:'Čeká na přidělení',kontrola:'Ověřuje podklady',chybi:'Chybí podklady',pise:'Zpracovává se',odeslano:'Ke kontrole',vraceno:'Vráceno k dopracování',prijato:'Přijato'};
-const U_TONE={nepridelen:'b-warn',kontrola:'b-warn',chybi:'b-bad',pise:'b-blue',odeslano:'b-blue',vraceno:'b-bad',prijato:'b-ok'};
+const CASE_ST={v_priprave:'V přípravě',posouzeni_podkladu:'Posouzení podkladů',podklady_posouzeny:'Podklady posouzeny',ceka_na_doplneni:'Čeká na doplnění',posuzuje_se:'Posuzuje se',posouzeno:'Posouzeno',uzavreno:'Uzavřeno',zastaveno:'Zastaveno'};
+const ST_CLS={v_priprave:'s-out',posouzeni_podkladu:'s-tint',podklady_posouzeny:'s-dark',ceka_na_doplneni:'s-dsh',posuzuje_se:'s-tint',posouzeno:'s-dark',uzavreno:'s-out',zastaveno:'s-out'};
+const U_ST={nepridelen:'Nepřiděleno',kontrola:'Posuzuje podklady',chybi:'Požaduje doplnění',pise:'Zpracovává se',odeslano:'Vyjádření odesláno',vraceno:'Vráceno k dopracování',prijato:'Vyjádření odesláno',postoupeno:'Postoupeno externímu DO'};
+const U_TONE={nepridelen:'',kontrola:'b-blue',chybi:'b-warn',pise:'b-blue',odeslano:'b-ok',vraceno:'b-bad',prijato:'b-ok',postoupeno:''};
 const ZAJMY=['Nejsou dotčeny','Dotčeny – souhlas','Dotčeny – souhlas s podmínkami','Dotčeny – nesouhlas'];
 
 /* ---------- pomocné ---------- */
@@ -224,12 +256,12 @@ async function reload(){
   const meRow=ucty.find(u=>u.auth_id===session.user.id);me=meRow&&meRow.active?meRow.id:null;
   const ord=Object.fromEntries(useky.map((u,i)=>[u.code,i]));
   SEEN=Object.fromEntries(pc.map(x=>[x.pripad_id,x.seen_at]));
-  S={settings:{useCoordinator:!!nast?.use_coordinator,lhutaPrispevatel:nast?.lhuta_prispevatel??15,lhutaVydani:nast?.lhuta_vydani??15},
+  S={settings:{useCoordinator:!!nast?.use_coordinator,lhutaPrispevatel:nast?.lhuta_prispevatel??15,lhutaVyrozumeni:nast?.lhuta_vyrozumeni??null,lhutaVydani:nast?.lhuta_vydani??15},
     useky:useky.map(u=>({code:u.code,name:u.name,lead:u.lead,poradi:u.poradi,zmocneni:u.zmocneni||''})),
     users:ucty.map(u=>({id:u.id,name:u.name,email:u.email||'',roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id,utvar:u.utvar})),
     utvary:ut,texty:tx,
     cases:pr.map(p=>({id:p.id,spz:p.spz,cj:p.cj,zamer:p.zamer,misto:p.misto,podano:p.podano,lhuta:p.lhuta,lhutaPrispevky:p.lhuta_prispevky,
-      sentAt:p.sent_at,idDok:p.id_dokumentace||'',idZam:p.id_zameru||'',owner:p.owner,coordinator:p.coordinator,state:p.stav,vsemDO:p.vsem_do,createdAt:p.created_at,closedAt:p.closed_at,
+      sentAt:p.sent_at,idDok:p.id_dokumentace||'',idZam:p.id_zameru||'',owner:p.owner,coordinator:p.coordinator,state:p.stav,vsemDO:p.vsem_do,createdAt:p.created_at,closedAt:p.closed_at,vyrozumeni:p.vyrozumeni,zastavenoDuvod:p.zastaveno_duvod,
       files:so.filter(f=>f.pripad_id===p.id).map(f=>({id:f.id,name:f.name,size:f.size,type:f.type,kind:f.kind,path:f.path,at:f.at,by:f.by,deleted:f.deleted_at})),
       vyzvy:vy.filter(v=>v.pripad_id===p.id).map(v=>({id:v.id,datum:v.datum,termin:v.termin,useky:v.useky,doplnenoAt:v.doplneno_at})),
       log:lg.filter(l=>l.pripad_id===p.id).map(l=>({at:l.at,by:l.by,byName:l.by_name,action:l.action,detail:l.detail})),
@@ -258,7 +290,7 @@ function relevant(c,l){if(l.by===me)return false;if(staff())return true;
   return shownU(c).some(u=>l.action.startsWith(u.code+':')||l.action===`Úsek ${u.code} přidělen`)}
 function unread(c){const t=SEEN[c.id]||'';return (c.log||[]).filter(l=>l.at>t&&relevant(c,l))}
 const plural=n=>n<5?'změny':'změn';
-function pill(c){if(c.state==='uzavreno')return '';const n=unread(c);if(!n.length)return '';
+function pill(c){if(!isOpenC(c))return '';const n=unread(c);if(!n.length)return '';
   const files=n.some(l=>UPLOAD.test(l.action));
   const t=files?'nové podklady':n.length===1?n[0].action:`${n.length} ${plural(n.length)}`;
   return `<span class="pill${files?' f':''}" title="${esc(n.map(l=>l.action).join('\n'))}">${esc(t)}</span>`}
@@ -269,7 +301,7 @@ async function markSeen(cid){prevSeen[cid]=prevSeen[cid]??(SEEN[cid]||'');SEEN[c
 function vLogin(msg=''){
   $('#app').innerHTML=`<div style="max-width:400px;margin:10vh auto;padding:0 20px">
   <div class="card" style="padding:28px">
-    <div class="brand" style="font-size:20px;margin-bottom:18px">Integrované orgány<small>koordinované stanovisko</small></div>
+    <h1 style="margin-bottom:18px">Integrované orgány</h1>
     ${msg?`<div class="warnbox">${msg}</div>`:''}
     <label class="f"><span>E-mail</span><input id="l_email" type="email" autocomplete="username"></label>
     <label class="f"><span>Heslo</span><input id="l_pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></label>
@@ -309,38 +341,15 @@ const lastV=u=>u.versions&&u.versions.length?u.versions[u.versions.length-1]:nul
 function candidates(code){return S.users.filter(u=>u.active&&u.roles.includes('prispevatel')&&u.useky.includes(code))}
 const staff=()=>has('urednik')||has('koordinator');          // správce = jen nastavení
 const mineU=(c,u)=>u.assignee===me||assigner(c,u)===me;
-function visibleCases(){return S.cases.filter(c=>staff()||c.useky.some(u=>mineU(c,u)))}
+function visibleCases(){return S.cases.filter(c=>staff()||(c.state!=='v_priprave'&&c.useky.some(u=>mineU(c,u))))}
 const shownU=c=>staff()?c.useky:c.useky.filter(u=>mineU(c,u));
 const usekLead=code=>(S.useky.find(u=>u.code===code)||{}).lead||null;
 const assigner=(c,u)=>u.lead||usekLead(u.code)||mgr(c);        // kdo v úseku přiděluje: přednastavená osoba, jinak řídící případu
 function assignable(u){const k=candidates(u.code);if(u.lead&&!k.some(x=>x.id===u.lead))k.unshift(user(u.lead));return k}
 
-/* Úkoly pro uživatele – srdce aplikace */
-function tasksFor(id){
-  const T=[];
-  for(const c of S.cases){ if(c.state==='uzavreno')continue;
-    const title=c.zamer||c.spz;
-    if(c.owner===id&&c.state==='priprava')T.push({c,ic:'P',t:'Nahrát podklady a předat DO',d:c.lhuta});
-    c.useky.filter(u=>u.state==='nepridelen'&&assigner(c,u)===id).forEach(u=>T.push({c,ic:u.code,t:`Přidělit zpracovatele – ${usekName(u.code)}`,d:c.lhutaPrispevky}));
-    if(mgr(c)===id){
-      c.useky.filter(u=>u.state==='odeslano').forEach(u=>T.push({c,ic:u.code,t:`Zkontrolovat příspěvek – ${usekName(u.code)}`,d:c.lhuta}));
-    }
-    if(c.owner===id&&c.useky.some(u=>u.state==='chybi'))T.push({c,ic:'!',t:'Zajistit doplnění podkladů (výzva ve VITĚ)',d:c.lhuta});
-    if(c.owner===id&&c.state==='sestaveni')T.push({c,ic:'✓',t:'Stáhnout stanovisko a uzavřít případ',d:c.lhuta});
-    c.useky.filter(u=>u.assignee===id).forEach(u=>{
-      if(u.state==='kontrola')T.push({c,ic:u.code,t:`Ověřit úplnost podkladů – ${usekName(u.code)}`+(u.podklady==='doplneno'?' (podklady doplněny)':''),d:c.lhutaPrispevky});
-      if(u.zmena&&['odeslano','prijato'].includes(u.state))T.push({c,ic:u.code,t:`Posoudit nové podklady k odeslanému příspěvku – ${usekName(u.code)}`,d:c.lhutaPrispevky});
-      if(u.state==='pise')T.push({c,ic:u.code,t:`Zpracovat příspěvek – ${usekName(u.code)}`,d:c.lhutaPrispevky});
-      if(u.state==='vraceno')T.push({c,ic:u.code,t:`Dopracovat vrácený příspěvek – ${usekName(u.code)}`,d:c.lhutaPrispevky});
-    });
-    T.forEach(t=>t.title=t.title||title);
-  }
-  return T.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
-}
-
 /* ---------- akce ---------- */
-let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{},co:{},ex:{}};
-function go(name,id){if(name==='case'){view={name:'cases'};open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
+let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{},co:{},ex:{},r1:{},r1t:{},tab:'open'};
+function go(name,id){if(name==='case'){view={name:'cases'};ui.tab='open';open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
 function toggle(id){open=open===id?null:id;if(open){markSeen(open);const c=getCase(open);
   if(!c.idDok&&!scanned[open]&&c.files.some(f=>!f.deleted&&isBA(f.name))){scanned[open]=1;act(()=>scanCase(open,null,true))}}render.force=true;render()}
 let busy=false;
@@ -350,13 +359,13 @@ async function act(fn){if(busy)return;busy=true;
   try{await fn()}catch(e){console.error(e)}finally{busy=false;document.body.style.cursor='';if(b)b.classList.remove('wait')}}
 
 function newCase(){
-  modal(`<h2>Nový případ</h2>
+  modal(`<h2>Založit případ</h2>
   <label class="f"><span>Spisová značka</span><input id="m_spz" type="text"></label>
   <label class="f"><span>Název záměru</span><input id="m_zamer" type="text" placeholder="bez osobních údajů"></label>
   <div class="grid2"><label class="f"><span>Datum podání</span><input id="m_podano" type="date" value="${today()}" onchange="$('#m_lhuta').value=addDays(this.value,S.settings.lhutaVydani)"></label>
-  <label class="f"><span>Lhůta pro vydání stanoviska</span><input id="m_lhuta" type="date" value="${addDays(today(),S.settings.lhutaVydani)}"></label></div>
+  <label class="f"><span>Lhůta pro vyjádření</span><input id="m_lhuta" type="date" value="${addDays(today(),S.settings.lhutaVydani)}"></label></div>
   ${S.settings.useCoordinator?`<label class="f"><span>Koordinátor <em>(nepovinné)</em></span><select id="m_koord"><option value="">bez koordinátora – řídím sám/sama</option>${S.users.filter(u=>u.active&&u.roles.includes('koordinator')).map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>`:''}
-  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(createCase)">Založit</button></div>`)}
+  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(createCase)">Založit případ</button></div>`)}
 async function createCase(){
   const v=id=>($('#'+id)||{}).value?.trim()||'';
   if(!v('m_spz')||!v('m_zamer'))return toast('Vyplňte spisovou značku a název záměru.');
@@ -365,7 +374,7 @@ async function createCase(){
   await addLog(c.id,'Případ založen',`${c.spz} – ${c.zamer}`);closeModal();await reload();go('case',c.id)}
 
 async function uploadFiles(cid,list){list=[...list];if(!list.length)return;
-  const c=getCase(cid);const kind=c.state==='priprava'?'Podání':'Doplnění';toast('Nahrávám '+list.length+' soubor(ů)…');
+  const c=getCase(cid);const kind=c.state==='v_priprave'?'Podání':'Doplnění';toast('Nahrávám '+list.length+' soubor(ů)…');
   for(const f of list){const id=crypto.randomUUID();const path=`${cid}/${id}-${safeName(f.name)}`;
     await q(sb.storage.from('podklady').upload(path,f,{contentType:f.type||'application/octet-stream'}));
     await q(sb.from('soubory').insert({id,pripad_id:cid,name:f.name,size:f.size,type:f.type,kind,path,by:me}))}
@@ -395,30 +404,15 @@ async function sendCase(cid){const c=getCase(cid);
     {const k=candidates(code);if(k.length===1&&(!lead||lead===k[0].id))assignee=k[0].id}   // jediný zpracovatel úseku → přidělit rovnou
     parts.push(code+(assignee?' → '+user(assignee).name:lead?' → přidělí '+user(lead).name:' (přidělí řídící případu)'));
     return q(sb.from('pripad_useky').update({lead,assignee,stav:assignee?'kontrola':'nepridelen'}).eq('pripad_id',cid).eq('code',code))}));
-  await q(sb.from('pripady').update({stav:'kontrola',sent_at:today(),lhuta_prispevky:addDays(today(),S.settings.lhutaPrispevatel)}).eq('id',cid));
+  await q(sb.from('pripady').update({stav:'posouzeni_podkladu',sent_at:today(),lhuta_prispevky:addDays(today(),S.settings.lhutaPrispevatel)}).eq('id',cid));
   await addLog(cid,vsem?'Předáno všem dotčeným orgánům':'Předáno vybraným dotčeným orgánům',parts.join('; '));
-  await reload();toast(`Předáno ${codes.length} úsekům.`);open=null;go('cases')}
+  await reload();toast(vsem?'Předáno všem DO':'Předáno vybraným DO');open=null;go('cases')}
 async function assign(cid,code,uidv){if(!uidv)return;const u=getU(getCase(cid),code);
   await q(sb.from('pripad_useky').update({assignee:uidv,stav:u.state==='nepridelen'?'kontrola':u.state}).eq('pripad_id',cid).eq('code',code));
   await addLog(cid,`Úsek ${code} přidělen`,user(uidv).name);await refresh()}
 
 async function podkladyOk(cid,code){await addLog(cid,`${code}: podklady úplné`);
   await q(sb.from('pripad_useky').update({podklady:'ok',stav:'pise'}).eq('pripad_id',cid).eq('code',code));await refresh()}
-function podkladyChybi(cid,code){modal(`<h2>Chybí podklady – ${esc(usekName(code))}</h2>
-  <textarea id="m_chybi" placeholder="Co je potřeba doplnit"></textarea>
-  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>podkladyChybiOk('${cid}','${code}'))">Požádat o doplnění</button></div>`)}
-async function podkladyChybiOk(cid,code){const t=$('#m_chybi').value.trim();if(!t)return toast('Popište, co chybí.');
-  await addLog(cid,`${code}: požadavek na doplnění podkladů`,t);
-  await q(sb.from('pripad_useky').update({podklady:'chybi',chybi:t,stav:'chybi'}).eq('pripad_id',cid).eq('code',code));closeModal();await refresh()}
-async function recordVyzva(cid){const c=getCase(cid);const d=$('#v_datum_'+cid).value,t=$('#v_termin_'+cid).value;
-  if(!d||!t)return toast('Vyplňte datum výzvy i termín doplnění.');
-  await q(sb.from('vyzvy').insert({pripad_id:cid,datum:d,termin:t,useky:c.useky.filter(u=>u.state==='chybi').map(u=>u.code)}));
-  await addLog(cid,'Zaznamenána výzva k doplnění',`výzva ${fd(d)}, termín ${fd(t)}`);await refresh()}
-async function doplneno(cid){const c=getCase(cid);const ch=c.useky.filter(u=>u.state==='chybi');
-  const v=c.vyzvy[c.vyzvy.length-1];if(v&&!v.doplnenoAt)await q(sb.from('vyzvy').update({doplneno_at:today()}).eq('id',v.id));
-  await addLog(cid,'Podklady doplněny','Úseky k novému ověření: '+ch.map(u=>u.code).join(', '));
-  for(const u of ch)await q(sb.from('pripad_useky').update({stav:'kontrola',podklady:'doplneno'}).eq('pripad_id',cid).eq('code',u.code));await refresh()}
-
 let saveT={};
 function draft(cid,code,field,val){const u=getU(getCase(cid),code);u.draft={...u.draft,[field]:val};localDraft[cid+code]=u.draft;
   clearTimeout(saveT[code]);const s=$('#saved_'+code);if(s)s.textContent='Ukládám…';
@@ -428,7 +422,7 @@ async function saveDraft(cid,code){const d=localDraft[cid+code];if(!d)return;
   const s=$('#saved_'+code);if(s)s.textContent=error?'Uložení selhalo – zkuste to znovu':'Uloženo '+new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}
 async function setZajmy(cid,code,val){draft(cid,code,'zajmy',val);clearTimeout(saveT[code]);await saveDraft(cid,code);render.force=true;render()}
 function submitU(cid,code){const c=getCase(cid),u=getU(c,code),d=u.draft,m=ME();
-  if(!d.zajmy)return toast('Zvolte, zda a jak jsou dotčeny veřejné zájmy.');
+  if(!KZ[ZK[d.zajmy]])return toast('Zvolte výsledek věcného posouzení.');
   const dot=d.zajmy!=='Nejsou dotčeny',podm=d.zajmy==='Dotčeny – souhlas s podmínkami';
   if(podm&&!(d.podminky||[]).some(p=>htmlText(p.text)))return toast('Uveďte alespoň jednu podmínku.');
   const parts=dot?[d.oduvodneni,d.upozorneni,d.negativni,...(podm?(d.podminky||[]).flatMap(p=>[p.text,p.oduv]):[])]:[];
@@ -436,17 +430,15 @@ function submitU(cid,code){const c=getCase(cid),u=getU(c,code),d=u.draft,m=ME();
   if(d.zajmy!=='Nejsou dotčeny'&&!zmoc(u).trim())return toast('Uveďte zmocnění (právní předpis).');
   if(dot&&!htmlText(d.oduvodneni))return toast('Doplňte odůvodnění.');
   if(!m.kval)return modal(`<h2>Chybí kvalifikace</h2><p>U vašeho účtu není vyplněna odborná kvalifikace. Požádejte správce o doplnění.</p><div class="row"><span class="sp"></span><button class="btn pri" onclick="closeModal()">Rozumím</button></div>`);
-  modal(`<h2>Odeslat příspěvek – ${esc(usekName(code))}</h2>
+  modal(`<h2>Odeslat vyjádření – ${esc(usekName(code))}</h2>
   <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>submitOk('${cid}','${code}'))">Potvrdit a odeslat</button></div>`)}
 async function submitOk(cid,code){const u=getU(getCase(cid),code);clearTimeout(saveT[code]);await saveDraft(cid,code);
   const d=cleanDraft(u.draft),dot=d.zajmy!=='Nejsou dotčeny',podm=d.zajmy==='Dotčeny – souhlas s podmínkami',content={zajmy:d.zajmy,zmocneni:dot?zmoc(u).trim():'',podminky:podm?d.podminky.filter(p=>htmlText(p.text)):[],oduvodneni:dot?d.oduvodneni||'':'',upozorneni:dot&&htmlText(d.upozorneni)?d.upozorneni:'',negativni:dot&&htmlText(d.negativni)?d.negativni:''};
   await q(sb.from('verze').insert({pripad_id:cid,code,content}));   // jméno, kvalifikaci, čas, číslo verze a otisk doplní databáze
-  delete localDraft[cid+code];closeModal();await refresh();toast('Příspěvek odeslán.')}
+  delete localDraft[cid+code];closeModal();await refresh();toast('Vyjádření odesláno')}
 async function potvrditZmenu(cid,code,upravit){await q(sb.rpc('potvrdit_zmenu',{p:cid,c:code,upravit}));await refresh();
-  toast(upravit?'Příspěvek je znovu v úpravách – po dopracování ho odešlete.':'Potvrzeno, příspěvek zůstává beze změny.')}
-async function acceptU(cid,code){const u=getU(getCase(cid),code);await addLog(cid,`${code}: příspěvek přijat`,`verze ${lastV(u).no}`);
-  await q(sb.from('pripad_useky').update({stav:'prijato',accepted_at:now(),accepted_by:me}).eq('pripad_id',cid).eq('code',code));await refresh()}
+  toast(upravit?'Vyjádření je znovu v úpravách':'Vyjádření ponecháno beze změny')}
 function returnU(cid,code){modal(`<h2>Vrátit k dopracování – ${esc(usekName(code))}</h2>
   <textarea id="m_ret" placeholder="Důvod"></textarea>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>returnOk('${cid}','${code}'))">Vrátit</button></div>`)}
@@ -454,15 +446,6 @@ async function returnOk(cid,code){const t=$('#m_ret').value.trim();if(!t)return 
   await q(sb.from('vraceni').insert({pripad_id:cid,code,reason:t,version:lastV(u).no}));
   await q(sb.from('pripad_useky').update({stav:'vraceno'}).eq('pripad_id',cid).eq('code',code));
   await addLog(cid,`${code}: vráceno k dopracování`,t);closeModal();await refresh()}
-function closeCase(cid){modal(`<h2>Uzavřít případ?</h2><p>Podklady se smažou, auditní záznam zůstane.</p>
-  <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>closeOk('${cid}'))">Uzavřít</button></div>`)}
-async function closeOk(cid){const c=getCase(cid);const live=c.files.filter(f=>!f.deleted);
-  await q(sb.from('pripady').update({stav:'uzavreno',closed_at:now()}).eq('id',cid));await addLog(cid,'Případ uzavřen');
-  if(live.length){await q(sb.storage.from('podklady').remove(live.map(f=>f.path)));
-    await q(sb.from('soubory').update({deleted_at:now()}).eq('pripad_id',cid).is('deleted_at',null));
-    await addLog(cid,'Podklady smazány',`${live.length} souborů (osobní údaje se po uzavření neuchovávají)`)}
-  closeModal();await refresh()}
-
 /* ---------- formátovaný text (editor DO) ---------- */
 const OK_TAGS={B:'b',STRONG:'b',I:'i',EM:'i',U:'u',UL:'ul',OL:'ol',LI:'li',P:'p',DIV:'p',BR:'br',MARK:'mark'};
 const DROP=['SCRIPT','STYLE','META','TITLE','XML','HEAD','LINK','IFRAME','OBJECT','svg'];
@@ -617,11 +600,6 @@ async function scanCase(cid,local,quiet){const c=getCase(cid);
   await addLog(cid,'Načteno ze žádosti (Portál stavebníka)',[res.dok&&'ID dokumentace '+res.dok,res.zam&&'ID záměru '+res.zam].filter(Boolean).join(', '));
   await refresh();toast(res.dok?`Nalezeno ID dokumentace ${res.dok}`:`Nalezeno ID záměru ${res.zam}`)}
 function copyTxt(t){navigator.clipboard.writeText(t).then(()=>toast('Zkopírováno: '+t),()=>toast('Kopírování se nezdařilo'))}
-function idItems(c,own){const ba=c.files.some(f=>!f.deleted&&isBA(f.name));if(!c.idDok&&!c.idZam&&!own&&!ba)return '';
-  const item=(l,v)=>`<span class="tl2">${l}</span><code>${esc(v)}</code><button class="cpy" title="Kopírovat" aria-label="Kopírovat" onclick="copyTxt('${esc(v)}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>`;
-  return `<span class="idsep"></span>${c.idDok?item('ID dokumentace',c.idDok):'<span class="muted small">ID dokumentace nezjištěno</span>'}
-    ${c.idZam?`<span class="idsep"></span>${item('ID záměru',c.idZam)}`:''}
-    ${c.state!=='uzavreno'?`${ba&&(own||!c.idDok)?`<a href="#" class="exa" onclick="act(()=>scanCase('${c.id}',null,false));return false">načíst ze žádosti</a>`:''}${own?`<a href="#" class="exa" onclick="editIds('${c.id}');return false">upravit</a>`:''}`:''}`}
 function editIds(cid){const c=getCase(cid);modal(`<h2>ID z Portálu stavebníka</h2>
   <div class="grid2"><label class="f"><span>ID dokumentace</span><input id="ei_d" type="text" value="${esc(c.idDok)}"></label><label class="f"><span>ID záměru</span><input id="ei_z" type="text" value="${esc(c.idZam)}" placeholder="Z/2026/…"></label></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(()=>saveIds('${cid}'))">Uložit</button></div>`)}
@@ -641,7 +619,8 @@ async function downloadDocx(cid){
   b+=P(`Spisová značka: ${c.spz}`);b+=P(`Záměr: ${c.zamer}`,{after:240});
   b+=P('I. Výroková část',{b:1,sz:24,before:120});
   c.useky.forEach(u=>{const v=lastV(u);b+=P(`${usekName(u.code)} (${u.code})`,{b:1,before:160});
-    if(!v){b+=P('[příspěvek dosud nebyl odeslán]');return}
+    if(u.state==='postoupeno'){b+=P('Postoupeno externímu dotčenému orgánu.');return}
+    if(!v){b+=P('[vyjádření dosud nebylo odesláno]');return}
     const x=v.content;b+=P(`Veřejné zájmy: ${x.zajmy}`);if(x.zmocneni)b+=P(`Zmocnění: ${x.zmocneni}`);
     if(x.podminky.length)b+=P('Podmínky:',{before:60});
     x.podminky.forEach((p,i)=>b+=H(p.text,{lead:`${i+1}. `,ind:360,hang:360,after:80}));
@@ -659,79 +638,257 @@ async function downloadDocx(cid){
   z.file('word/document.xml',doc);
   const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`stanovisko_${c.spz.replace(/[^\w.-]+/g,'_')}.docx`;a.click();
-  await addLog(c.id,'Staženo stanovisko (DOCX)',c.state==='sestaveni'?'finální podklad':'pracovní náhled')}
+  await addLog(c.id,'Staženo stanovisko (DOCX)',c.state==='posouzeno'?'finální podklad':'pracovní náhled')}
 
 /* ---------- modal ---------- */
 function modal(h){$('#modal').innerHTML=`<div class="bg" onclick="if(event.target===this)closeModal()"><div class="box">${h}</div></div>`;const f=$('#modal input,#modal textarea');if(f)f.focus()}
 function closeModal(){$('#modal').innerHTML=''}
 
 /* ---------- vykreslení ---------- */
-function dl(d){if(!d)return '';const n=daysLeft(d);return `<span class="${n<0?'t-bad':n<=3?'t-warn':''}">${fd(d)}</span>`}
-function renderNow(){
-  const mine=new Set(tasksFor(me).map(t=>t.c.id));
-  $('#app').innerHTML=`<div class="top"><div class="in">
-    <div class="brand" style="cursor:pointer" onclick="go('cases')">Integrované orgány</div><span class="sp"></span>
-    ${has('admin')||kartUseky().length?`<button class="lnk ${!['settings','kart'].includes(view.name)?'on':''}" onclick="go('cases')">Případy</button>`:''}
-    ${kartUseky().length?`<button class="lnk ${view.name==='kart'?'on':''}" onclick="go('kart')">Kartotéka</button>`:''}
-    ${has('admin')?`<button class="lnk ${view.name==='settings'?'on':''}" onclick="go('settings')">Nastavení</button>`:''}
-    <span class="small muted">${esc(ME().name)}</span><button class="lnk" onclick="logout()">Odhlásit</button></div></div>
-  <main>${view.name==='settings'?vSettings():view.name==='kart'?vKart():view.name==='audit'?vAudit():vList(mine)}</main>`}
+function dl(d){if(!d)return '';const n=daysLeft(d);return `<span class="${n<0?'t-bad':''}">${fd(d)}</span>`}
+const fds=d=>{if(!d)return '';const x=new Date(d.length>10?d:d+'T12:00:00');return `${x.getDate()}. ${x.getMonth()+1}.`};
+const isOpenC=c=>!['uzavreno','zastaveno'].includes(c.state);
+function roleLabel(){const u=ME();const first=(u.name||'').split(/\s+/).filter(w=>!/\.$/.test(w))[0]||u.name;
+  const last=(u.name||'').trim().split(/\s+/).pop()||'';
+  if(has('urednik')||has('koordinator'))return `${first}, ${has('koordinator')&&!has('urednik')?'koordinátor':/ová$/.test(last)?'úřednice':'úředník'}`;
+  if(u.useky.length)return `${first}, ${u.useky.join(', ')}`;
+  return `${first}, správce`}
+function tabCases(t){const all=visibleCases();
+  if(t==='done')return all.filter(c=>!isOpenC(c));
+  const o=all.filter(isOpenC);return t==='mine'?o.filter(c=>onMove(c)):o}
+function renderNow(){const cnt=t=>tabCases(t).length,isList=view.name==='cases';
+  const tb=(t,l,n)=>`<button class="tab ${isList&&ui.tab===t?'on':''}" onclick="setTab('${t}')">${l}${n!=null?' '+n:''}</button>`;
+  $('#app').innerHTML=`<header class="top"><div class="in">
+    <button class="brand" onclick="setTab('open')">Integrované orgány</button>
+    ${tb('open','Otevřené',cnt('open'))}${tb('mine','Na mně',cnt('mine'))}${tb('done','Uzavřené a zastavené')}
+    <span class="sp"></span>
+    ${kartUseky().length?`<button class="tab lite ${view.name==='kart'?'on':''}" onclick="go('kart')">Kartotéka</button>`:''}
+    ${has('admin')?`<button class="tab lite ${view.name==='settings'?'on':''}" onclick="go('settings')">Nastavení</button>`:''}
+    <span class="who">${esc(roleLabel())}</span><button class="tab lite" onclick="logout()">Odhlásit</button></div></header>
+  <main>${view.name==='settings'?vSettings():view.name==='kart'?vKart():view.name==='audit'?vAudit():vList()}</main>`}
+function setTab(t){ui.tab=t;open=null;view={name:'cases'};render.force=true;render();scrollTo(0,0)}
 
-let showDone=false;
-function vList(mine){
-  const list=visibleCases().filter(c=>showDone?c.state==='uzavreno':c.state!=='uzavreno')
-    .sort((a,b)=>(mine.has(b.id)-mine.has(a.id))||((a.lhuta||'9')<(b.lhuta||'9')?-1:1));
-  return `<div class="row" style="margin-bottom:14px">
-    <div class="seg"><button class="${showDone?'':'on'}" onclick="showDone=false;open=null;render()">Rozpracované</button><button class="${showDone?'on':''}" onclick="showDone=true;open=null;render()">Uzavřené</button></div>
-    <span class="sp"></span>${has('urednik')?`<button class="btn pri" onclick="newCase()">+ Nový případ</button>`:''}</div>
-  <div class="list">${list.length?list.map(c=>row(c,mine.has(c.id))).join(''):'<div class="empty">Žádné případy</div>'}</div>`}
+/* symboly výsledků */
+const SYM={nepr:'nepřiděleno',prub:'zpracovává se',ok:'podklady úplné',dopl:'požaduje doplnění',souhlas:'souhlas',podm:'s podmínkami',nes:'nesouhlas',nedot:'nejsou dotčeny',ext:'postoupeno externímu DO'};
+const SVG={ok:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#24508A" stroke-width="1.6" aria-hidden="true"><rect x="0.8" y="0.8" width="16.4" height="16.4"/><path d="M4.5 9.5l3 3 6-7"/></svg>',
+  dopl:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#B05E0A" stroke-width="1.8" aria-hidden="true"><rect x="0.9" y="0.9" width="16.2" height="16.2"/><path d="M9 4.5v9M4.5 9h9"/></svg>',
+  ext:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#3A4452" stroke-width="1.6" aria-hidden="true"><path d="M9 1.8H1.8v14.4h14.4V9"/><path d="M7.5 10.5L16.2 1.8M10.8 1.8h5.4v5.4"/></svg>'};
+const SCLS={nepr:'s-empty',prub:'s-half',souhlas:'s-full',podm:'s-circ',nes:'s-tri',nedot:'s-dash'};
+function sym(k,title){if(!k)return '';const t=title||SYM[k];
+  return `<span class="sym ${SCLS[k]||''}" title="${esc(t)}">${SVG[k]||''}<span class="sr">${esc(t)}</span></span>`}
+const ZK={'Nejsou dotčeny':'nedot','Dotčeny – souhlas':'souhlas','Dotčeny – souhlas s podmínkami':'podm','Dotčeny – nesouhlas':'nes'};
+const KZ={souhlas:'Dotčeny – souhlas',podm:'Dotčeny – souhlas s podmínkami',nes:'Dotčeny – nesouhlas'};
+const ROUND1=['posouzeni_podkladu','podklady_posouzeny','ceka_na_doplneni'];
+const done=u=>['odeslano','prijato'].includes(u.state);
+function symOf(c,u){if(c.state==='v_priprave')return null;
+  if(u.state==='postoupeno')return 'ext';
+  const v=lastV(u);
+  if(done(u)&&v&&!u.zmena)return ZK[v.content.zajmy]||'souhlas';
+  if(u.state==='nepridelen')return 'nepr';
+  if(u.state==='chybi')return 'dopl';
+  if(u.podklady==='ok'&&ROUND1.includes(c.state))return 'ok';
+  return 'prub'}
 
-function row(c,act){const o=open===c.id;
-  const d=c.state==='uzavreno'?fd(c.closedAt):dl(staff()?c.lhuta:c.lhutaPrispevky);
-  return `<div class="case${o?' open':''}${act?' act':''}">
-  <div class="head" onclick="toggle('${c.id}')"><span class="nm"><span class="spz">${esc(c.spz)}${staff()?'':`<span class="ref">${esc(user(c.owner).name)}</span>`}${pill(c)}</span><span class="zam">${esc(c.zamer)}</span></span>
-    <span class="us">${shownU(c).map(u=>`<span class="dot ${U_TONE[u.state]||''}" title="${u.code}: ${esc(U_ST[u.state]||'')}">${u.code}</span>`).join('')}</span>
-    <span class="st">${CASE_ST[c.state]}</span><span class="dl">${d}</span></div>
-  ${o?`<div class="body">${panel(c)}</div>`:''}</div>`}
+/* lhůty */
+function lhutaOf(c){
+  if(['v_priprave','posouzeni_podkladu','podklady_posouzeny'].includes(c.state)){const n=S.settings.lhutaVyrozumeni;return {k:'vyrozumění',d:n&&c.podano?addDays(c.podano,n):null}}
+  if(c.state==='ceka_na_doplneni'){const v=c.vyzvy[c.vyzvy.length-1];return {k:'přerušeno',od:v?v.datum:null}}
+  if(['posuzuje_se','posouzeno'].includes(c.state))return {k:'vyjádření',d:staff()?c.lhuta:(c.lhutaPrispevky||c.lhuta)};
+  return {k:c.state==='uzavreno'?'uzavřeno':'zastaveno',d:c.closedAt?c.closedAt.slice(0,10):null,done:1}}
+function lhutaCell(c){const l=lhutaOf(c);
+  if(l.od)return `<small>${l.k}</small><b>od ${fds(l.od)}</b>`;
+  if(!l.d)return `<small>${l.k}</small><b>–</b>`;
+  const late=!l.done&&daysLeft(l.d)<0;return `<small>${l.k}</small><b class="${late?'late':''}">${fds(l.d)}</b>`}
 
-function panel(c){
-  const isOwner=c.owner===me,isMgr=mgr(c)===me,closed=c.state==='uzavreno';
-  if(c.state==='priprava')return isOwner?prepPanel(c):'<span class="muted">V přípravě</span>';
-  let h='';const ch=c.useky.filter(u=>u.state==='chybi');
-  if(staff()){h+=filesLine(c,isOwner&&!closed);if(isOwner&&ch.length)h+=doplPanel(c,ch);h+=usekyTable(c,isMgr,closed);
-    c.useky.filter(u=>u.assignee===me).forEach(u=>h+=work(c,u))}
-  else{h+=usekyTable(c,isMgr,closed)+filesLine(c,false);c.useky.filter(u=>u.assignee===me).forEach(u=>h+=work(c,u))}
-  const out=c.state!=='priprava'&&(isOwner||isMgr);
-  h+=`<div class="acts">${out?`<button class="btn sm ${c.state==='sestaveni'?'pri':''}" onclick="act(()=>downloadDocx('${c.id}'))">Stanovisko DOCX</button>
-    <button class="btn sm" onclick="go('audit','${c.id}')">Auditní záznam</button>`:''}
-    <span class="sp"></span><a href="#" class="small" onclick="ui.hist['${c.id}']=!ui.hist['${c.id}'];render();return false">Historie</a>
-    ${isOwner&&c.state==='sestaveni'?`<button class="btn sm ok" onclick="closeCase('${c.id}')">Uzavřít</button>`:''}</div>
-  ${ui.hist[c.id]?`<ul class="hist">${[...c.log].reverse().map(l=>`<li><span class="muted">${fdt(l.at)} · ${esc(l.byName)}</span> ${esc(l.action)}${l.detail?' – '+esc(l.detail):''}</li>`).join('')}</ul>`:''}`;
+/* kdo je na tahu */
+function onMove(c,id=me){if(!isOpenC(c))return false;
+  if(mgr(c)===id&&['v_priprave','podklady_posouzeny','ceka_na_doplneni','posouzeno'].includes(c.state))return true;
+  if(c.state==='v_priprave')return false;
+  return c.useky.some(u=>(u.state==='nepridelen'&&assigner(c,u)===id)||(u.assignee===id&&(['kontrola','pise','vraceno'].includes(u.state)||(u.zmena&&done(u)))))}
+
+function matrixCols(){const used=new Set(visibleCases().flatMap(c=>shownU(c).map(u=>u.code)));
+  return S.useky.filter(u=>used.has(u.code)||(staff()?(u.lead||candidates(u.code).length):ME().useky.includes(u.code))).map(u=>u.code)}
+const LEGEND=[['Průběh',['nepr','prub']],['Posouzení podkladů',['ok','dopl']],['Věcné posouzení',['souhlas','podm','nes']],['Konečné bez věcného posouzení',['nedot','ext']]];
+function vList(){ui.tab=ui.tab||'open';
+  const lt=c=>{const l=lhutaOf(c);return l.d||l.od||'9999'};
+  const list=tabCases(ui.tab).sort((a,b)=>ui.tab==='done'?((b.closedAt||'')>(a.closedAt||'')?1:-1):(onMove(b)-onMove(a))||(lt(a)<lt(b)?-1:lt(a)>lt(b)?1:0));
+  const cols=matrixCols(),tmpl=`minmax(260px,1fr) 160px 180px ${cols.map(()=>'44px').join(' ')} 44px`;
+  const mw=260+160+180+cols.length*44+44+120;
+  return `<div class="legend">${LEGEND.map(([h,ks])=>`<div class="lg"><h3>${h}</h3>${ks.map(k=>`<div>${sym(k)}${SYM[k]}</div>`).join('')}</div>`).join('')}
+    <span class="sp"></span>${has('urednik')?`<button class="btn pri" onclick="newCase()">Založit případ</button>`:''}</div>
+  ${list.length?`<div class="mx"><div class="mxin" style="--cols:${tmpl};--mw:${Math.max(mw,ui.tab==='done'?0:1080)}px">
+    <div class="mh" role="row"><span style="padding-left:20px">Případ</span><span>Běžící lhůta</span><span>Stav</span>${cols.map(k=>`<span class="c" title="${esc(usekName(k))}">${k}</span>`).join('')}<span></span></div>
+    ${list.map(c=>row(c,cols)).join('')}</div></div>`
+  :`<div class="mx"><div class="empty">${ui.tab==='done'?'Žádné uzavřené ani zastavené případy.':ui.tab==='mine'?'Nic na vás nečeká.':'Žádné otevřené případy.'}
+     ${ui.tab==='open'&&has('urednik')?`<div style="margin-top:14px"><button class="btn pri" onclick="newCase()">Založit případ</button></div>`:''}</div></div>`}`}
+
+function row(c,cols){const o=open===c.id,sh=shownU(c);
+  const cell=k=>{const u=sh.find(x=>x.code===k);if(!u)return '<span class="c"></span>';const s=symOf(c,u);return `<span class="c">${sym(s,s?`${k}: ${SYM[s]}`:'')}</span>`};
+  return `<div class="mitem${o?' open':''}"><button class="mr" aria-expanded="${o}" onclick="toggle('${c.id}')">
+    <span class="nm"><span class="t" title="${esc(c.zamer)}">${esc(c.zamer)}</span><span class="n">${esc(c.spz)}${staff()?'':` · ${esc(user(c.owner).name)}`}${pill(c)}</span></span>
+    <span class="lh">${lhutaCell(c)}</span>
+    <span><span class="stl ${ST_CLS[c.state]}">${CASE_ST[c.state]}</span></span>
+    ${cols.map(cell).join('')}<span class="c"><span class="car" aria-hidden="true"></span></span></button>
+  ${o?`<div class="det">${detail(c)}</div>`:''}</div>`}
+
+/* rozbalený detail */
+function histLines(c){const L=[];
+  L.push(`Podáno ${c.podano?fds(c.podano):'–'}${c.sentAt?`, předáno úsekům ${fds(c.sentAt)}`:''}`);
+  c.vyzvy.forEach(v=>L.push(`Výzva k doplnění vydána ${fds(v.datum)}${v.termin?`, termín ${fds(v.termin)}`:''}${v.doplnenoAt?`, doplněno ${fds(v.doplnenoAt)}`:''}`));
+  if(c.vyrozumeni)L.push(`Vyrozumění vydáno ${fds(c.vyrozumeni)}`);
+  if(c.state==='uzavreno')L.push(`Uzavřeno ${fds(c.closedAt)}`);
+  if(c.state==='zastaveno')L.push(`Zastaveno ${fds(c.closedAt)}${c.zastavenoDuvod?`: ${esc(c.zastavenoDuvod)}`:''}`);
+  if(!staff())L.push(`Úředník: ${esc(user(c.owner).name)}`);
+  return L.map(x=>`<div>${x}</div>`).join('')}
+function idLines(c){const own=c.owner===me,ba=c.files.some(f=>!f.deleted&&isBA(f.name));if(!c.idDok&&!c.idZam&&!own&&!ba)return '';
+  const item=(l,v)=>`<div class="idl"><span>${l}</span><code>${esc(v)}</code><button class="cpy" title="Kopírovat" aria-label="Kopírovat ${l}" onclick="copyTxt('${esc(v)}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>`;
+  const has=c.idDok||c.idZam,links=isOpenC(c)?[ba&&(own||!c.idDok)?`<button class="lb m" onclick="act(()=>scanCase('${c.id}',null,false))">načíst ID ze žádosti</button>`:'',own?`<button class="lb m" onclick="editIds('${c.id}')">${has?'upravit ID':'zadat ID dokumentace'}</button>`:''].filter(Boolean).join(' '):'';
+  return `${c.idDok?item('ID dokumentace',c.idDok):''}${c.idZam?item('ID záměru',c.idZam):''}${links?`<div class="links" style="margin:0">${links}</div>`:''}`}
+function nextText(c){const isM=mgr(c)===me&&staff();
+  const mine=c.useky.filter(u=>u.assignee===me||(u.state==='nepridelen'&&assigner(c,u)===me));
+  for(const u of mine){const p=mine.length>1?u.code+': ':'';
+    if(u.state==='nepridelen'&&assigner(c,u)===me)return p+'Přidělte zpracovatele.';
+    if(u.assignee!==me)continue;
+    if(u.state==='kontrola')return p+(u.podklady==='doplneno'?'Podklady byly doplněny. Posuďte je znovu.':'Posuďte úplnost podkladů.');
+    if(u.zmena&&done(u))return p+'Po odeslání vyjádření přibyly podklady. Mají na něj vliv?';
+    if(u.state==='pise')return p+'Vyjádřete se věcně.';
+    if(u.state==='vraceno'){const r=u.returns[u.returns.length-1];return p+'Vyjádření bylo vráceno k dopracování'+(r?': '+r.reason:'.')}}
+  if(!isM&&!staff()){const u=mine[0];if(u&&u.state==='chybi')return 'Požádali jste o doplnění podkladů. Čeká se na stavebníka.';if(u&&done(u))return 'Vyjádření je odesláno.';if(u&&u.state==='postoupeno')return 'Postoupeno externímu DO.'}
+  switch(c.state){
+    case 'v_priprave':return 'Nahrajte podklady a předejte případ úsekům.';
+    case 'posouzeni_podkladu':return 'Úseky posuzují úplnost podkladů.';
+    case 'podklady_posouzeny':{const ch=c.useky.filter(u=>u.state==='chybi').map(u=>u.code);
+      return ch.length?`${ch.join(', ')} ${ch.length>1?'požadují':'požaduje'} doplnění. Zaznamenejte vydanou výzvu, nebo vyrozumění o zahájení.`:'Podklady jsou úplné. Zaznamenejte vyrozumění o zahájení.'}
+    case 'ceka_na_doplneni':return 'Řízení je přerušené, čeká se na stavebníka.';
+    case 'posuzuje_se':return 'Úseky se vyjadřují věcně.';
+    case 'posouzeno':return 'Všechny úseky mají výsledek. Přeneste výstup do VITY a případ uzavřete.'}
+  return ''}
+function mgrActions(c){if(mgr(c)!==me||!staff())return '';
+  switch(c.state){
+    case 'v_priprave':{const sel=c.vsemDO===false;
+      return sel?`<span class="chips">${S.useky.map(u=>`<button class="chip sm ${getU(c,u.code)?'on':''}" title="${esc(u.name)}" aria-pressed="${!!getU(c,u.code)}" onclick="act(()=>toggleUsek('${c.id}','${u.code}'))">${u.code}</button>`).join('')}</span>
+        <button class="btn pri" ${c.files.length&&c.useky.length?'':'disabled'} onclick="act(()=>sendCase('${c.id}'))">Předat vybraným DO</button><button class="lb m" onclick="act(()=>setVsem('${c.id}',true))">předat všem DO</button>`
+       :`<button class="btn pri" ${c.files.length?'':'disabled'} onclick="act(()=>sendCase('${c.id}'))">Předat všem DO</button><button class="lb m" onclick="act(()=>setVsem('${c.id}',false))">vybrat úseky</button>`}
+    case 'podklady_posouzeny':{const ch=c.useky.some(u=>u.state==='chybi');
+      return `<button class="btn ${ch?'pri':''}" onclick="vyzvaDlg('${c.id}')">Zaznamenat výzvu k doplnění</button><button class="btn ${ch?'':'pri'}" onclick="vyrozDlg('${c.id}')">Zaznamenat vyrozumění</button>`}
+    case 'ceka_na_doplneni':return `<button class="btn pri" onclick="doplDlg('${c.id}')">Zaznamenat doplnění</button>`;
+    case 'posouzeno':return `<button class="btn" onclick="act(()=>downloadDocx('${c.id}'))">Stáhnout DOCX</button><button class="btn pri" onclick="closeCase('${c.id}')">Uzavřít případ</button>`}
+  return ''}
+function round1Actions(c,u){const k=c.id+u.code,v=ui.r1[k]||'';
+  const opt=(val,s,t)=>`<label class="radio ${v===val?'on':''}"><input type="radio" name="r1_${k}" value="${val}" ${v===val?'checked':''} onchange="ui.r1['${k}']=this.value;render.force=true;render()">${sym(s)}<span>${t}</span></label>`;
+  return `<div class="radios" role="radiogroup" aria-label="Posouzení podkladů ${u.code}">${opt('ok','ok','podklady úplné')}${opt('dopl','dopl','požaduje doplnění')}${opt('nedot','nedot','nejsou dotčeny')}${opt('ext','ext','postoupeno externímu DO')}</div>
+    ${v==='dopl'?`<label class="f" style="width:100%;margin:0"><span>Co je potřeba doplnit</span><textarea id="r1t_${k}" oninput="ui.r1t['${k}']=this.value">${esc(ui.r1t[k]||'')}</textarea></label>`:''}
+    <button class="btn pri" ${v?'':'disabled'} onclick="act(()=>saveR1('${c.id}','${u.code}'))">Uložit posouzení</button>`}
+function doActions(c){let h='';
+  c.useky.filter(u=>u.assignee===me).forEach(u=>{
+    if(u.state==='kontrola')h+=round1Actions(c,u);
+    else if(u.zmena&&done(u))h+=`<button class="btn" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',false))">Nemají vliv, ponechat</button><button class="btn pri" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',true))">Upravit vyjádření</button>`});
   return h}
+function resultText(c,u){const s=symOf(c,u);
+  if(!s)return '';if(u.zmena&&done(u))return 'nové podklady, čeká na zpracovatele';
+  if(u.state==='kontrola'&&u.podklady==='doplneno')return 'posuzuje doplněné podklady';
+  if(u.state==='kontrola')return 'posuzuje podklady';
+  if(u.state==='vraceno')return 'vráceno k dopracování';
+  return SYM[s]}
+function ugrid(c){const closed=!isOpenC(c);
+  return `<div class="ugr">${shownU(c).map(u=>{const k=assignable(u),key=c.id+u.code,v=lastV(u),
+    canAssign=assigner(c,u)===me&&!closed&&['nepridelen','kontrola','chybi','pise'].includes(u.state)&&c.state!=='v_priprave';
+    const who=canAssign?`<select aria-label="Zpracovatel ${u.code}" onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">nepřiděleno</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`
+      :u.assignee?`<span class="who2">${esc(user(u.assignee).name)}</span>`:'';
+    const rt=resultText(c,u);
+    const res=v&&done(u)?`<button class="lb" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${rt}</button>`:`<span class="res">${rt||'v přípravě'}</span>`;
+    return `<div class="ug"><b title="${esc(usekName(u.code))}">${u.code}</b><span>${res}${who?(canAssign?' ':', ')+who:''}</span></div>`}).join('')}</div>
+  ${shownU(c).filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span>
+    ${mgr(c)===me&&staff()&&done(u)&&!closed?`<button class="btn sm" onclick="returnU('${c.id}','${u.code}')">Vrátit k dopracování</button>`:''}</div>${versionInner(lastV(u),u)}</div>`).join('')}`}
+function detail(c){const isOwner=c.owner===me,acts=mgrActions(c)+doActions(c),nt=nextText(c);
+  const fo=ui.files[c.id]??(c.state==='v_priprave'||c.useky.some(u=>u.assignee===me&&u.state==='kontrola')||c.files.some(f=>f.by!==me&&!f.deleted&&f.at>(prevSeen[c.id]??'')));
+  const live=c.files.filter(f=>!f.deleted);
+  return `<div class="dcols"><div class="dl">${histLines(c)}${idLines(c)}
+      <div><button class="lb" aria-expanded="${fo}" onclick="ui.files['${c.id}']=!${fo};render.force=true;render()">Žádost a přílohy (${live.length})</button></div>
+      ${nt?`<p class="next">${esc(nt)}</p>`:''}
+      ${acts?`<div class="acts">${acts}</div>`:''}
+      <div class="links"><button class="lb m" onclick="ui.hist['${c.id}']=!ui.hist['${c.id}'];render.force=true;render()">Historie</button>
+        ${staff()&&c.state!=='v_priprave'?`<button class="lb m" onclick="go('audit','${c.id}')">Auditní záznam</button>`:''}
+        ${mgr(c)===me&&staff()&&isOpenC(c)?`<button class="lb m" onclick="stopCase('${c.id}')">Zastavit případ</button>`:''}</div>
+      ${ui.hist[c.id]?`<ul class="hist">${[...c.log].reverse().map(l=>`<li>${fdt(l.at)} · ${esc(l.byName)}: ${esc(l.action)}${l.detail?' – '+esc(l.detail):''}</li>`).join('')}</ul>`:''}
+    </div><div>${c.state==='v_priprave'&&!shownU(c).length?'':ugrid(c)}</div></div>
+    ${fo?filesPanel(c,isOwner&&isOpenC(c)):''}
+    ${c.useky.filter(u=>u.assignee===me&&(u.state==='pise'||u.state==='vraceno')).map(u=>work(c,u)).join('')}`}
 
-function prepPanel(c){const vsem=c.vsemDO!==false;
-  return `${filesLine(c,true)}<div class="acts">
-  <label class="chk"><input type="checkbox" ${vsem?'checked':''} onchange="act(()=>setVsem('${c.id}',this.checked))"> Předat všem DO</label>
-  ${vsem?'':`<span class="chips">${S.useky.map(u=>`<span class="chip sm ${getU(c,u.code)?'on':''}" title="${esc(u.name)}" onclick="act(()=>toggleUsek('${c.id}','${u.code}'))">${u.code}</span>`).join('')}</span>`}
-  <span class="sp"></span><button class="btn pri" ${c.files.length?'':'disabled'} onclick="act(()=>sendCase('${c.id}'))">Předat</button></div>`}
-
-function filesLine(c,canUp){
-  const live=c.files.filter(f=>!f.deleted),rm=c.state==='priprava'&&c.owner===me;
-  const mineCheck=c.useky.some(u=>u.assignee===me&&u.state==='kontrola');
-  const hasNew=live.some(f=>f.by!==me&&f.at>(prevSeen[c.id]??''));
-  const o=ui.files[c.id]??(c.state==='priprava'||mineCheck||hasNew);
-  return `<div class="fsec"><div class="fhead">
-    <a href="#" class="ftog" onclick="ui.files['${c.id}']=!${o};render();return false"><span class="car">${o?'▾':'▸'}</span> Podklady <span class="muted">(${live.length})</span></a>
-    ${idItems(c,c.owner===me)}<span class="sp"></span>
+function filesPanel(c,canUp){
+  const live=c.files.filter(f=>!f.deleted),rm=c.state==='v_priprave'&&c.owner===me;
+  return `<div class="panel"><div class="ph"><h3>Žádost a přílohy</h3><span class="sp"></span>
     ${live.length?`<button class="btn sm" onclick="preview('${c.id}',0)">Náhled</button><button class="btn sm" onclick="act(()=>downloadAll('${c.id}'))">Stáhnout vše</button>`:''}
-    ${canUp?`<label class="btn sm">+ Nahrát<input type="file" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>
-  ${o?`<div class="flist">${c.files.length?c.files.map(f=>f.deleted?`<div class="frow del"><span>${esc(f.name)}</span><span class="small muted">smazáno</span></div>`
+    ${canUp?`<label class="btn sm">Nahrát<input type="file" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>
+  <div class="flist">${c.files.length?c.files.map(f=>f.deleted?`<div class="frow del"><span>${esc(f.name)}</span><span class="sp"></span><span class="small">smazáno</span></div>`
     :`<div class="frow"><a href="#" onclick="preview('${c.id}',${live.indexOf(f)});return false">${esc(f.name)}</a>
-      ${f.kind==='Doplnění'?'<span class="badge b-blue">doplnění</span>':''}${f.by!==me&&f.at>(prevSeen[c.id]??'')?'<span class="badge new">nové</span>':''}<span class="sp"></span>
+      ${f.kind==='Doplnění'?'<span class="badge">doplnění</span>':''}${f.by!==me&&f.at>(prevSeen[c.id]??'')?'<span class="badge new">nové</span>':''}<span class="sp"></span>
       <span class="small muted">${fsize(f.size||0)} · ${fd(f.at)}</span>
-      <a href="#" class="ic" title="Stáhnout" onclick="act(()=>downloadFile('${f.id}'));return false">↓</a>
-      ${rm?`<a href="#" class="ic x" title="Odebrat" onclick="act(()=>removeFile('${c.id}','${f.id}'));return false">×</a>`:''}</div>`).join('')
-    :'<div class="frow muted">Žádné podklady</div>'}</div>`:''}</div>`}
+      <a href="#" class="ic" title="Stáhnout" aria-label="Stáhnout ${esc(f.name)}" onclick="act(()=>downloadFile('${f.id}'));return false">↓</a>
+      ${rm?`<a href="#" class="ic x" title="Odebrat" aria-label="Odebrat ${esc(f.name)}" onclick="act(()=>removeFile('${c.id}','${f.id}'));return false">×</a>`:''}</div>`).join('')
+    :'<div class="frow muted">Žádné podklady</div>'}</div></div>`}
+
+function work(c,u){const d=u.draft,lbl=c.useky.filter(x=>x.assignee===me).length>1?u.code+' – ':'',z=ZK[d.zajmy],dot=!!KZ[z],ret=u.returns[u.returns.length-1];
+  const opt=k=>`<label class="radio ${z===k?'on':''}"><input type="radio" name="r2_${c.id+u.code}" ${z===k?'checked':''} onchange="act(()=>setZajmy('${c.id}','${u.code}','${KZ[k]}'))">${sym(k)}<span>${SYM[k]}</span></label>`;
+  return `<div class="panel"><div class="ph"><h3>${lbl}Věcné vyjádření</h3><span class="sp"></span><span class="saved" id="saved_${u.code}"></span></div><div class="pb work">
+    ${u.state==='vraceno'&&ret?`<div class="warnbox">Vráceno k dopracování: ${esc(ret.reason)}</div>`:''}
+    <div class="radios h" role="radiogroup" aria-label="Výsledek věcného posouzení">${['souhlas','podm','nes'].map(opt).join('')}</div>
+    ${dot?`<label class="zm"><span>Zmocnění</span><input type="text" value="${esc(zmoc(u))}" oninput="draft('${c.id}','${u.code}','zmocneni',this.value)"></label>`:''}
+    ${z==='podm'?condsEd(c,u):''}
+    ${dot?txtEd(c,u,'oduvodneni','Odůvodnění','Odůvodnění',110):''}
+    ${dot?extras(c,u):''}
+    <div class="row"><span class="sp"></span><button class="btn pri" ${dot?'':'disabled'} onclick="submitU('${c.id}','${u.code}')">Odeslat vyjádření</button></div></div></div>`}
+
+function versionInner(v,u){const x=v.content;return `${x.zajmy?`<h4>Výsledek</h4>${esc(x.zajmy)}`:''}${x.zmocneni?`<h4>Zmocnění</h4>${esc(x.zmocneni)}`:''}
+  ${x.podminky.length?`<h4>Podmínky</h4><ol class="vc">${x.podminky.map(p=>`<li class="rt">${sanitize(p.text)}</li>`).join('')}</ol>`:''}
+  ${htmlText(x.upozorneni)?`<h4>Upozornění</h4><div class="rt">${sanitize(x.upozorneni)}</div>`:''}
+  ${htmlText(x.negativni)?`<h4>Důvody nesouhlasu</h4><div class="rt">${sanitize(x.negativni)}</div>`:''}
+  ${htmlText(x.oduvodneni)||x.podminky.some(p=>htmlText(p.oduv))?`<h4>Odůvodnění</h4><div class="rt">${sanitize(x.oduvodneni)}${x.podminky.map((p,i)=>htmlText(p.oduv)?oduvPref(i,p.oduv):'').join('')}</div>`:''}
+  <div class="small muted" style="margin-top:8px">${esc(v.byName)} · ${fdt(v.at)} · verze ${v.no} · ${esc(v.kval)}</div>
+  ${u&&u.returns.length?u.returns.map(r=>`<div class="small t-bad">Vráceno ${fdt(r.at)} (${esc(r.byName)}): ${esc(r.reason)}</div>`).join(''):''}`}
+function versionView(v,u){return `<div class="view">${versionInner(v,u)}</div>`}
+
+/* první kolo – posouzení podkladů */
+async function saveR1(cid,code){const k=cid+code,v=ui.r1[k],upd=x=>q(sb.from('pripad_useky').update(x).eq('pripad_id',cid).eq('code',code));
+  if(v==='ok'){await addLog(cid,`${code}: podklady úplné`);await upd({podklady:'ok',stav:'pise'})}
+  else if(v==='dopl'){const t=(ui.r1t[k]||'').trim();if(!t)return toast('Napište, co je potřeba doplnit.');
+    await addLog(cid,`${code}: požaduje doplnění podkladů`,t);await upd({podklady:'chybi',chybi:t,stav:'chybi'})}
+  else if(v==='nedot'){const m=ME();if(!m.kval)return modal(`<h2>Chybí kvalifikace</h2><p>U vašeho účtu není vyplněna odborná kvalifikace. Požádejte správce o doplnění.</p><div class="row"><span class="sp"></span><button class="btn pri" onclick="closeModal()">Zpět</button></div>`);
+    return modal(`<h2>Odeslat vyjádření – nejsou dotčeny</h2><p>Veřejné zájmy úseku ${esc(usekName(code))} nejsou dotčeny. Vyjádření se uloží s vaším jménem a kvalifikací.</p>
+      <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
+      <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>nedotOk('${cid}','${code}'))">Odeslat vyjádření</button></div>`)}
+  else if(v==='ext'){await addLog(cid,`${code}: postoupeno externímu DO`);await upd({podklady:'postoupeno',stav:'postoupeno'})}
+  else return;
+  delete ui.r1[k];delete ui.r1t[k];await refresh();toast('Posouzení uloženo')}
+async function nedotOk(cid,code){const k=cid+code;
+  await q(sb.from('verze').insert({pripad_id:cid,code,content:{zajmy:'Nejsou dotčeny',zmocneni:'',podminky:[],oduvodneni:'',upozorneni:'',negativni:''}}));
+  delete ui.r1[k];closeModal();await refresh();toast('Vyjádření odesláno')}
+
+/* akce úředníka */
+const dlgBtns=(t,fn)=>`<div class="row" style="margin-top:6px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>${fn})">${t}</button></div>`;
+async function prechodA(cid,akce,o={}){await q(sb.rpc('prechod',{p:cid,akce,datum:o.datum||null,termin:o.termin||null,pozn:o.pozn||null}))}
+function vyzvaDlg(cid){modal(`<h2>Zaznamenat výzvu k doplnění</h2><div class="grid2"><label class="f"><span>Datum vydání výzvy</span><input id="d_dat" type="date" value="${today()}"></label>
+  <label class="f"><span>Termín doplnění <em>(nepovinné)</em></span><input id="d_ter" type="date"></label></div>${dlgBtns('Zaznamenat výzvu',`vyzvaOk('${cid}')`)}`)}
+async function vyzvaOk(cid){const d=$('#d_dat').value;if(!d)return toast('Vyplňte datum vydání výzvy.');
+  await prechodA(cid,'vyzva',{datum:d,termin:$('#d_ter').value});closeModal();await refresh();toast('Výzva zaznamenána')}
+function vyrozDlg(cid){modal(`<h2>Zaznamenat vyrozumění o zahájení</h2><label class="f"><span>Datum vydání vyrozumění</span><input id="d_dat" type="date" value="${today()}"></label>${dlgBtns('Zaznamenat vyrozumění',`vyrozOk('${cid}')`)}`)}
+async function vyrozOk(cid){const d=$('#d_dat').value;if(!d)return toast('Vyplňte datum vydání vyrozumění.');
+  await prechodA(cid,'vyrozumeni',{datum:d});closeModal();await refresh();toast('Vyrozumění zaznamenáno')}
+function doplDlg(cid){modal(`<h2>Zaznamenat doplnění</h2><label class="f"><span>Datum doplnění</span><input id="d_dat" type="date" value="${today()}"></label>
+  <label class="f"><span>Doplněné podklady</span><input id="d_files" type="file" multiple></label>${dlgBtns('Zaznamenat doplnění',`doplOk('${cid}')`)}`)}
+async function doplOk(cid){const d=$('#d_dat').value,f=[...$('#d_files').files];if(!d)return toast('Vyplňte datum doplnění.');
+  if(!f.length)return toast('Nahrajte doplněné podklady.');
+  closeModal();await uploadFiles(cid,f);await prechodA(cid,'doplneni',{datum:d});await refresh();toast('Doplnění zaznamenáno')}
+async function deleteFiles(cid){const c=getCase(cid),live=c.files.filter(f=>!f.deleted);if(!live.length)return;
+  await q(sb.storage.from('podklady').remove(live.map(f=>f.path)));
+  await q(sb.from('soubory').update({deleted_at:now()}).eq('pripad_id',cid).is('deleted_at',null));
+  await addLog(cid,'Podklady smazány',`${live.length} souborů (osobní údaje se po ukončení neuchovávají)`)}
+function closeCase(cid){modal(`<h2>Uzavřít případ</h2><p>Uzavřením se smažou nahrané podklady. Auditní záznam zůstane.</p>${dlgBtns('Uzavřít případ',`closeOk('${cid}')`)}`)}
+async function closeOk(cid){await prechodA(cid,'uzavrit');await deleteFiles(cid);closeModal();open=null;await refresh();toast('Případ uzavřen')}
+function stopCase(cid){modal(`<h2>Zastavit případ</h2><p>Zastavením se smažou nahrané podklady. Auditní záznam zůstane.</p>
+  <label class="f"><span>Důvod zastavení</span><textarea id="d_duv"></textarea></label>${dlgBtns('Zastavit případ',`stopOk('${cid}')`)}`)}
+async function stopOk(cid){const t=$('#d_duv').value.trim();if(!t)return toast('Uveďte důvod zastavení.');
+  await prechodA(cid,'zastavit',{pozn:t});await deleteFiles(cid);closeModal();open=null;await refresh();toast('Případ zastaven')}
 
 /* stažení a náhled podkladů */
 const blobCache={};
@@ -760,56 +917,15 @@ async function preview(cid,i){const c=getCase(cid),live=c.files.filter(f=>!f.del
 function closePreview(){pv=null;closeModal()}
 document.addEventListener('keydown',e=>{if(!pv)return;if(e.key==='Escape')closePreview();if(e.key==='ArrowRight')preview(pv.cid,pv.i+1);if(e.key==='ArrowLeft')preview(pv.cid,pv.i-1)});
 
-function usekyTable(c,isMgr,closed){
-  return `<table class="ut">${shownU(c).map(u=>{const v=lastV(u),k=assignable(u),key=c.id+u.code,
-    canAssign=assigner(c,u)===me&&!closed&&['nepridelen','kontrola','chybi','pise'].includes(u.state);
-    return `<tr><td class="code" title="${esc(usekName(u.code))}">${u.code}</td>
-    <td>${canAssign?`<select onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">–</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:esc(u.assignee?user(u.assignee).name:'–')}</td>
-    <td><span class="badge ${U_TONE[u.state]}" ${u.state==='chybi'?`title="${esc(u.chybi)}"`:''}>${U_ST[u.state]}</span>${u.zmena&&['odeslano','prijato'].includes(u.state)?' <span class="badge b-warn" title="Po odeslání příspěvku přibyly podklady; čeká se, zda je zpracovatel zohlední">nové podklady</span>':''}</td>
-    <td class="small">${v?esc(v.content.zajmy):''}</td>
-    <td class="r">${v?`<a href="#" class="small" onclick="ui.open['${key}']=!ui.open['${key}'];render();return false">${ui.open[key]?'skrýt':'zobrazit'}</a>`:''}
-      ${isMgr&&u.state==='odeslano'&&!u.zmena?` <button class="btn sm ok" onclick="act(()=>acceptU('${c.id}','${u.code}'))">Přijmout</button> <button class="btn sm" onclick="returnU('${c.id}','${u.code}')">Vrátit</button>`:''}</td></tr>
-    ${ui.open[key]&&v?`<tr><td></td><td colspan="4">${versionView(v,u)}</td></tr>`:''}`}).join('')}</table>`}
-
-function work(c,u){const lbl=c.useky.filter(x=>x.assignee===me).length>1?`<b>${u.code}</b>`:'';
-  if(u.state==='kontrola')return `<div class="work">${lbl}<span>Jsou podklady úplné?</span><span class="sp"></span>
-    <button class="btn sm ok" onclick="act(()=>podkladyOk('${c.id}','${u.code}'))">Ano</button><button class="btn sm" onclick="podkladyChybi('${c.id}','${u.code}')">Chybí podklady</button></div>`;
-  if(u.zmena&&['odeslano','prijato'].includes(u.state))return `<div class="work warn">${lbl}<span>Po odeslání příspěvku přibyly nové podklady. Mají vliv na váš příspěvek?</span><span class="sp"></span>
-    <button class="btn sm" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',false))">Ne, ponechat</button><button class="btn sm pri" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',true))">Ano, upravit příspěvek</button></div>`;
-  if(u.state==='pise'||u.state==='vraceno'){const d=u.draft,can=c.state!=='uzavreno',ret=u.returns[u.returns.length-1],dot=d.zajmy&&d.zajmy!=='Nejsou dotčeny';
-    return `<div class="work col"><div class="row">${lbl||'<b>Příspěvek</b>'}${u.state==='vraceno'?`<span class="t-bad small">Vráceno: ${esc(ret.reason)}</span>`:''}<span class="sp"></span><span class="saved" id="saved_${u.code}"></span></div>
-    <div class="chips">${ZAJMY.map(z=>`<span class="chip sm ${d.zajmy===z?'on':''}" onclick="act(()=>setZajmy('${c.id}','${u.code}','${z}'))">${z}</span>`).join('')}</div>
-    ${dot?`<label class="zm"><span>Zmocnění</span><input type="text" value="${esc(zmoc(u))}" oninput="draft('${c.id}','${u.code}','zmocneni',this.value)"></label>`:''}
-    ${d.zajmy==='Dotčeny – souhlas s podmínkami'?condsEd(c,u):''}
-    ${dot?txtEd(c,u,'oduvodneni','Odůvodnění','Odůvodnění',110):''}
-    ${dot?extras(c,u):''}
-    <div class="row"><span class="sp"></span><button class="btn pri sm" ${can?'':'disabled'} onclick="submitU('${c.id}','${u.code}')">Odeslat</button></div></div>`}
-  return ''}
-
-function doplPanel(c,ch){
-  return `<div class="work col warn">${ch.map(u=>`<div><b>${u.code}</b> ${esc(u.chybi)}</div>`).join('')}
-  <div class="row">Výzva <input id="v_datum_${c.id}" type="date" value="${today()}" class="auto"> termín <input id="v_termin_${c.id}" type="date" class="auto">
-  <button class="btn sm" onclick="act(()=>recordVyzva('${c.id}'))">Zaznamenat</button><span class="sp"></span>
-  <button class="btn sm pri" onclick="act(()=>doplneno('${c.id}'))">Podklady doplněny</button></div>
-  ${c.vyzvy.map(v=>`<div class="small muted">Výzva ${fd(v.datum)}, termín ${fd(v.termin)}${v.doplnenoAt?', doplněno '+fd(v.doplnenoAt):''}</div>`).join('')}</div>`}
-
-function versionView(v,u){const x=v.content;return `<div class="view">${x.zmocneni?`<h4>Zmocnění</h4>${esc(x.zmocneni)}`:''}
-  ${x.podminky.length?`<h4>Podmínky</h4><ol class="vc">${x.podminky.map(p=>`<li class="rt">${sanitize(p.text)}</li>`).join('')}</ol>`:''}
-  ${htmlText(x.upozorneni)?`<h4>Upozornění</h4><div class="rt">${sanitize(x.upozorneni)}</div>`:''}
-  ${htmlText(x.negativni)?`<h4>Negativní důvody</h4><div class="rt">${sanitize(x.negativni)}</div>`:''}
-  ${htmlText(x.oduvodneni)||x.podminky.some(p=>htmlText(p.oduv))?`<h4>Odůvodnění</h4><div class="rt">${sanitize(x.oduvodneni)}${x.podminky.map((p,i)=>htmlText(p.oduv)?oduvPref(i,p.oduv):'').join('')}</div>`:''}
-  <div class="small muted" style="margin-top:6px">${esc(v.byName)} · ${fdt(v.at)} · verze ${v.no} · ${esc(v.kval)}</div>
-  ${u&&u.returns.length?u.returns.map(r=>`<div class="small t-bad">Vráceno ${fdt(r.at)} (${esc(r.byName)}): ${esc(r.reason)}</div>`).join(''):''}</div>`}
-
 function vAudit(){
   const c=getCase(view.id);if(!c)return '';
-  return `<div class="row noprint" style="margin-bottom:12px"><button class="btn sm" onclick="go('case','${c.id}')">← Zpět</button><span class="sp"></span>
+  return `<div class="row noprint" style="margin-bottom:12px"><button class="btn sm" onclick="go('case','${c.id}')">Zpět na případ</button><span class="sp"></span>
     <button class="btn sm" onclick="exportAudit('${c.id}')">Stáhnout JSON</button><button class="btn sm pri" onclick="print()">Tisk / PDF</button></div>
-  <div class="card"><h1>Auditní záznam případu</h1><p class="sub">${c.state==='uzavreno'?'Případ uzavřen '+fdt(c.closedAt):'<b>Průběžný</b> – případ není uzavřen'} · vygenerováno ${fdt(now())}</p>
+  <div class="card"><h1>Auditní záznam případu</h1><p class="sub">${!isOpenC(c)?CASE_ST[c.state]+' '+fdt(c.closedAt):'<b>Průběžný</b> – případ není uzavřen'} · vygenerováno ${fdt(now())}</p>
   <div class="meta"><div><span>Spisová značka</span>${esc(c.spz)}</div><div><span>Záměr</span>${esc(c.zamer)}</div>
   <div><span>Úředník</span>${esc(user(c.owner).name)}</div><div><span>Koordinátor</span>${esc(c.coordinator?user(c.coordinator).name:'–')}</div><div><span>Podáno</span>${fd(c.podano)}</div></div></div>
   <div class="card"><h2>Vyjádření úseků</h2>${c.useky.map(u=>`<h3 style="font-size:15px;margin:18px 0 6px">${esc(usekName(u.code))} (${u.code}) – <span class="badge ${U_TONE[u.state]}">${U_ST[u.state]}</span>${u.acceptedAt?` <span class="small muted">přijato ${fdt(u.acceptedAt)} (${esc(user(u.acceptedBy).name)})</span>`:''}</h3>
-    ${u.versions.length?u.versions.map(v=>`${versionView(v)}<div class="hash">SHA-256: ${v.hash}</div>`).join(''):'<p class="muted">Bez odeslaného příspěvku.</p>'}
+    ${u.versions.length?u.versions.map(v=>`${versionView(v)}<div class="hash">SHA-256: ${v.hash}</div>`).join(''):'<p class="muted">Bez odeslaného vyjádření.</p>'}
     ${u.returns.length?`<p class="small"><b>Vrácení:</b> ${u.returns.map(r=>`${fdt(r.at)} ${esc(r.byName)} (verze ${r.version}): ${esc(r.reason)}`).join('; ')}</p>`:''}`).join('')}</div>
   <div class="card"><h2>Průběh</h2><table><tr><th>Čas</th><th>Uživatel</th><th>Událost</th></tr>${c.log.map(l=>`<tr><td class="small">${fdt(l.at)}</td><td class="small">${esc(l.byName)}</td><td><b>${esc(l.action)}</b>${l.detail?'<br><span class="small muted">'+esc(l.detail)+'</span>':''}</td></tr>`).join('')}</table></div>`}
 function exportAudit(cid){const c=getCase(cid);
@@ -834,7 +950,7 @@ function usersList(){const t=(ui.uq||'').toLowerCase().trim();ui.ug=ui.ug||{};
     if(!list.length){const ids=g.u.id?subIds(g.u.id):[];if(!S.users.some(u=>ids.includes(u.utvar)&&match(u)))return '';
       return `<div class="ugrp"><span class="ftog" style="padding-left:${g.d*14}px;color:var(--muted)">${esc(g.u.name)}</span></div>`}
     const o=t||ui.ug[g.u.id];
-    return `<div class="ugrp"><a href="#" class="ftog" style="padding-left:${g.d*14}px" onclick="ui.ug['${g.u.id}']=!ui.ug['${g.u.id}'];$('#ulist').innerHTML=usersList();return false"><span class="car">${o?'▾':'▸'}</span> ${esc(g.u.name)} <span class="muted">(${list.length})</span></a>
+    return `<div class="ugrp"><a href="#" class="ftog" style="padding-left:${g.d*14}px" onclick="ui.ug['${g.u.id}']=!ui.ug['${g.u.id}'];$('#ulist').innerHTML=usersList();return false"><span class="fcar">${o?'▾':'▸'}</span> ${esc(g.u.name)} <span class="muted">(${list.length})</span></a>
     ${o?`<table class="ut" style="margin:4px 0 8px">${list.map(userRow).join('')}</table>`:''}</div>`}).join('')||'<p class="muted">Nic nenalezeno</p>'}
 
 const EXTRA=[['upozorneni','Upozornění'],['negativni','Negativní důvody']];
@@ -854,8 +970,9 @@ function vSettings(){
   return `<h1 style="margin-bottom:16px">Nastavení</h1>
   <div class="card"><h2>Proces</h2>
     <label class="chip ${st.useCoordinator?'on':''}" style="display:inline-flex;margin-bottom:14px"><input type="checkbox" ${st.useCoordinator?'checked':''} onchange="act(()=>setNast({use_coordinator:this.checked}))"> Používat roli koordinátora</label>
-    <div class="grid2" style="max-width:520px"><label class="f"><span>Lhůta pro příspěvky (dní od předání)</span><input type="number" min="1" value="${st.lhutaPrispevatel}" onchange="act(()=>setNast({lhuta_prispevatel:+this.value}))"></label>
-    <label class="f"><span>Výchozí lhůta pro vydání (dní od podání)</span><input type="number" min="1" value="${st.lhutaVydani}" onchange="act(()=>setNast({lhuta_vydani:+this.value}))"></label></div></div>
+    <div class="grid2" style="max-width:780px;grid-template-columns:1fr 1fr 1fr"><label class="f"><span>Lhůta pro vyrozumění (dní od podání)</span><input type="number" min="1" value="${st.lhutaVyrozumeni??''}" onchange="act(()=>setNast({lhuta_vyrozumeni:this.value?+this.value:null}))"></label>
+    <label class="f"><span>Lhůta pro vyjádření (dní od podání)</span><input type="number" min="1" value="${st.lhutaVydani}" onchange="act(()=>setNast({lhuta_vydani:+this.value}))"></label>
+    <label class="f"><span>Lhůta pro úseky (dní od předání)</span><input type="number" min="1" value="${st.lhutaPrispevatel}" onchange="act(()=>setNast({lhuta_prispevatel:+this.value}))"></label></div></div>
   <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Uživatelé <span class="muted small">(${S.users.length})</span></h2>
     <input type="text" placeholder="Hledat jméno, e-mail, útvar…" value="${esc(ui.uq||'')}" style="width:260px" oninput="ui.uq=this.value;$('#ulist').innerHTML=usersList()">
     <button class="btn sm pri" onclick="editUser()">+ Přidat</button></div>
@@ -888,7 +1005,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-28T22:40';
+const BUILD='2026-11-29T12:00';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="location.reload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
