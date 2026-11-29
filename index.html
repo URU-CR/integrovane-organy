@@ -277,7 +277,7 @@ async function reload(){
       vyzvy:vy.filter(v=>v.pripad_id===p.id).map(v=>({id:v.id,datum:v.datum,termin:v.termin,useky:v.useky,doplnenoAt:v.doplneno_at})),
       log:lg.filter(l=>l.pripad_id===p.id).map(l=>({at:l.at,by:l.by,byName:l.by_name,action:l.action,detail:l.detail})),
       useky:pu.filter(u=>u.pripad_id===p.id).sort((a,b)=>(ord[a.code]??99)-(ord[b.code]??99)).map(u=>({code:u.code,lead:u.lead,assignee:u.assignee,state:u.stav,
-        podklady:u.podklady,chybi:u.chybi,draft:normContent(localDraft[p.id+u.code]||u.draft),draftAt:u.draft_at,acceptedAt:u.accepted_at,zmena:u.zmena,acceptedBy:u.accepted_by,
+        podklady:u.podklady,chybi:u.chybi,draft:normContent(localDraft[p.id+u.code]||u.draft),draftAt:u.draft_at,acceptedAt:u.accepted_at,zmena:u.zmena,zahajeno:u.zahajeno,acceptedBy:u.accepted_by,
         versions:ve.filter(v=>v.pripad_id===p.id&&v.code===u.code).map(v=>({no:v.no,at:v.at,by:v.by,byName:v.by_name,email:v.email,kval:v.kval,content:normContent(v.content),hash:v.hash})),
         returns:vr.filter(r=>r.pripad_id===p.id&&r.code===u.code).map(r=>({at:r.at,by:r.by,byName:r.by_name,reason:r.reason,version:r.version}))}))}))};
 }
@@ -368,8 +368,11 @@ function assignable(u){const k=candidates(u.code);if(u.lead&&!k.some(x=>x.id===u
 /* ---------- akce ---------- */
 let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{},co:{},ex:{},r1:{},r1t:{},tab:'open'};
 function go(name,id){if(name==='case'){view={name:'cases'};ui.tab='open';open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
-function toggle(id){open=open===id?null:id;if(open){markSeen(open);const c=getCase(open);
+function toggle(id){open=open===id?null:id;if(open){markSeen(open);const c=getCase(open);startMine(c);
   if(!c.idDok&&!scanned[open]&&c.files.some(f=>!f.deleted&&isBA(f.name))){scanned[open]=1;act(()=>scanCase(open,null,true))}}render.force=true;render()}
+async function startMine(c){const L=c.useky.filter(u=>u.assignee===me&&!u.zahajeno&&u.state!=='nepridelen');if(!L.length)return;
+  const t=now();L.forEach(u=>u.zahajeno=t);
+  await Promise.all(L.map(u=>sb.from('pripad_useky').update({zahajeno:t}).eq('pripad_id',c.id).eq('code',u.code).is('zahajeno',null)))}
 let busy=false;
 async function act(fn){if(busy)return;busy=true;
   const ev=window.event,b=ev&&ev.target&&ev.target.closest?ev.target.closest('button,.btn'):null;   // okamžitá odezva tlačítka
@@ -438,7 +441,7 @@ async function sendCase(cid){const c=getCase(cid);
   await addLog(cid,vsem?'Předáno všem dotčeným orgánům':'Předáno vybraným dotčeným orgánům',parts.join('; '));
   await reload();toast(vsem?'Předáno všem DO':'Předáno vybraným DO');open=null;go('cases')}
 async function assign(cid,code,uidv){if(!uidv)return;const u=getU(getCase(cid),code);
-  await q(sb.from('pripad_useky').update({assignee:uidv,stav:u.state==='nepridelen'?'kontrola':u.state}).eq('pripad_id',cid).eq('code',code));
+  await q(sb.from('pripad_useky').update({assignee:uidv,stav:u.state==='nepridelen'?'kontrola':u.state,...(['nepridelen','kontrola'].includes(u.state)&&!u.podklady?{zahajeno:null}:{})}).eq('pripad_id',cid).eq('code',code));
   await addLog(cid,`Úsek ${code} přidělen`,user(uidv).name);await refresh()}
 
 async function podkladyOk(cid,code){await addLog(cid,`${code}: podklady úplné`);
@@ -699,7 +702,7 @@ function renderNow(){const cnt=t=>tabCases(t).length,isList=view.name==='cases';
 function setTab(t){ui.tab=t;open=null;view={name:'cases'};render.force=true;render();scrollTo(0,0)}
 
 /* symboly výsledků */
-const SYM={nepr:'nepřiděleno',prub:'zpracovává se',ok:'podklady úplné',dopl:'požaduje doplnění',souhlas:'souhlas',podm:'s podmínkami',nes:'nesouhlas',nedot:'nejsou dotčeny',ext:'postoupeno externímu DO'};
+const SYM={nepr:'nezahájeno',prub:'zpracovává se',ok:'podklady úplné',dopl:'požaduje doplnění',souhlas:'souhlas',podm:'s podmínkami',nes:'nesouhlas',nedot:'nejsou dotčeny',ext:'postoupeno externímu DO'};
 const SVG={ok:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#24508A" stroke-width="1.6" aria-hidden="true"><rect x="0.8" y="0.8" width="16.4" height="16.4"/><path d="M4.5 9.5l3 3 6-7"/></svg>',
   dopl:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#B05E0A" stroke-width="1.8" aria-hidden="true"><rect x="0.9" y="0.9" width="16.2" height="16.2"/><path d="M9 4.5v9M4.5 9h9"/></svg>',
   ext:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#3A4452" stroke-width="1.6" aria-hidden="true"><path d="M9 1.8H1.8v14.4h14.4V9"/><path d="M7.5 10.5L16.2 1.8M10.8 1.8h5.4v5.4"/></svg>'};
@@ -714,7 +717,7 @@ function symOf(c,u){if(c.state==='v_priprave')return null;
   if(u.state==='postoupeno')return 'ext';
   const v=lastV(u);
   if(done(u)&&v&&!u.zmena)return ZK[v.content.zajmy]||'souhlas';
-  if(u.state==='nepridelen')return 'nepr';
+  if(u.state==='nepridelen'||(u.state==='kontrola'&&!u.zahajeno))return 'nepr';
   if(u.state==='chybi')return 'dopl';
   if(u.podklady==='ok'&&ROUND1.includes(c.state))return 'ok';
   return 'prub'}
@@ -753,7 +756,7 @@ function vList(){ui.tab=ui.tab||'open';
      ${ui.tab==='open'&&has('urednik')?`<div style="margin-top:14px"><button class="btn pri" onclick="newCase()">Založit případ</button></div>`:''}</div></div>`}`}
 
 function row(c,cols){const o=open===c.id,sh=shownU(c);
-  const cell=k=>{const u=sh.find(x=>x.code===k);if(!u)return '<span class="c"></span>';const s=symOf(c,u);return `<span class="c">${sym(s,s?`${k}: ${SYM[s]}`:'')}</span>`};
+  const cell=k=>{const u=sh.find(x=>x.code===k);if(!u)return '<span class="c"></span>';const s=symOf(c,u);return `<span class="c">${sym(s,s?`${k}: ${resultText(c,u)}`:'')}</span>`};
   return `<div class="mitem${o?' open':''}"><button class="mr" aria-expanded="${o}" onclick="toggle('${c.id}')">
     <span class="nm"><span class="t" title="${esc(c.zamer)}">${esc(c.zamer)}</span><span class="n">${esc(c.spz)}${c.owner===me?'':` · ${esc(user(c.owner).name)}`}${pill(c)}</span></span>
     <span class="lh">${lhutaCell(c)}</span>
@@ -814,15 +817,16 @@ function doActions(c){let h='';
     else if(u.zmena&&done(u))h+=`<button class="btn" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',false))">Nemají vliv, ponechat</button><button class="btn pri" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',true))">Upravit vyjádření</button>`});
   return h}
 function resultText(c,u){const s=symOf(c,u);
-  if(!s)return '';if(u.zmena&&done(u))return 'nové podklady, čeká na zpracovatele';
+  if(!s)return '';if(u.state==='nepridelen')return 'nepřiděleno';if(u.zmena&&done(u))return 'nové podklady, čeká na zpracovatele';
   if(u.state==='kontrola'&&u.podklady==='doplneno')return 'posuzuje doplněné podklady';
+  if(u.state==='kontrola'&&!u.zahajeno)return 'nezahájeno';
   if(u.state==='kontrola')return 'posuzuje podklady';
   if(u.state==='vraceno')return 'vráceno k dopracování';
   return SYM[s]}
 function ugrid(c){const closed=!isOpenC(c);
   return `<div class="ugr">${shownU(c).map(u=>{const k=assignable(u),key=c.id+u.code,v=lastV(u),
     canAssign=sees(assigner(c,u))&&!closed&&['nepridelen','kontrola','chybi','pise'].includes(u.state)&&c.state!=='v_priprave';
-    const who=canAssign?`<select aria-label="Zpracovatel ${u.code}" onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">nepřiděleno</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`
+    const who=canAssign?`<select aria-label="Zpracovatel ${u.code}" onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">vyberte zpracovatele</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`
       :u.assignee?`<span class="who2">${esc(user(u.assignee).name)}</span>`:'';
     const rt=resultText(c,u);
     const res=v&&done(u)?`<button class="lb" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${rt}</button>`:`<span class="res">${rt||'v přípravě'}</span>`;
@@ -1032,7 +1036,7 @@ async function addUsekOk(){const c=$('#nu_code').value.trim().toUpperCase(),n=$(
 function exportAll(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download=`integrovane-organy_${today()}.json`;a.click()}
 
 /* ---------- hlídání nové verze aplikace ---------- */
-const BUILD='2026-11-29T12:30';
+const BUILD='2026-11-29T12:45';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
   const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!$('#upd')){const d=document.createElement('div');d.id='upd';
     d.innerHTML='Je k dispozici nová verze aplikace. <button class="btn sm pri" onclick="hardReload()">Obnovit</button>';document.body.prepend(d)}}catch(e){}}
