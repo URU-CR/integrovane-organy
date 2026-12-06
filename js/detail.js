@@ -42,7 +42,9 @@ function nextText(c){const isM=canMgr(c);
     case 'posouzeni_podkladu':{const ch=chybiCodes(c),rest=c.useky.filter(u=>!['ok','chybi','nedotceny','postoupeno'].includes(u.podklady||'')).map(u=>u.code);
       return ch.length?`${ch.join(', ')} ${ch.length>1?'požadují':'požaduje'} doplnění podkladů – bude potřeba vyzvat stavebníka. Výzvu zaznamenáte, až podklady posoudí i ${rest.join(', ')}.`:'Úseky posuzují úplnost podkladů.'}
     case 'podklady_posouzeny':{const ch=c.useky.filter(u=>u.state==='chybi').map(u=>u.code);
-      return ch.length?`${ch.join(', ')} ${ch.length>1?'požadují':'požaduje'} doplnění. Zaznamenejte vydanou výzvu, nebo vyrozumění o zahájení.`:'Podklady jsou úplné. Zaznamenejte vyrozumění o zahájení.'}
+      const hot=c.useky.filter(u=>done(u)||u.state==='postoupeno').length===c.useky.length;
+      return ch.length?`${ch.join(', ')} ${ch.length>1?'požadují':'požaduje'} doplnění. Zaznamenejte vydanou výzvu, nebo vyrozumění o zahájení.`
+        :hot?'Podklady jsou úplné a všechny úseky už mají výsledek. Po zaznamenání vyrozumění o zahájení bude případ rovnou posouzen.':'Podklady jsou úplné. Zaznamenejte vyrozumění o zahájení.'}
     case 'ceka_na_doplneni':return 'Řízení je přerušené, čeká se na stavebníka.';
     case 'posuzuje_se':return 'Úseky se vyjadřují věcně.';
     case 'posouzeno':return c.rozhDatum?'Rozhodnutí je zaznamenáno. Případ můžete uzavřít.':'Všechny úseky mají výsledek. Přeneste výstup do VITY a po vydání zaznamenejte rozhodnutí.'}
