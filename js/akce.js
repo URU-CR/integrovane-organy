@@ -18,7 +18,7 @@ function newCase(){
   <label class="f"><span>Spisová značka</span><input id="m_spz" type="text"></label>
   <label class="f"><span>Název záměru</span><input id="m_zamer" type="text" placeholder="bez osobních údajů"></label>
   <div class="grid2"><label class="f"><span>Datum podání</span><input id="m_podano" type="date" value="${today()}" onchange="$('#m_lhuta').value=addDays(this.value,S.settings.lhutaVydani)"></label>
-  <label class="f"><span>Lhůta pro vyjádření</span><input id="m_lhuta" type="date" value="${addDays(today(),S.settings.lhutaVydani)}"></label></div>
+  <label class="f"><span>Lhůta pro koordinované stanovisko</span><input id="m_lhuta" type="date" value="${addDays(today(),S.settings.lhutaVydani)}"></label></div>
   <label class="f"><span>Žádost a přílohy</span><input id="m_files" type="file" multiple></label>
   ${S.settings.useCoordinator?`<label class="f"><span>Koordinátor <em>(nepovinné)</em></span><select id="m_koord"><option value="">bez koordinátora – řídím sám/sama</option>${S.users.filter(u=>u.active&&u.roles.includes('koordinator')).map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>`:''}
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(createCase)">Založit případ</button></div>`)}
@@ -32,7 +32,7 @@ async function createCase(){
   if(files.length)await uploadFiles(c.id,files)}
 function editDates(cid){const c=getCase(cid);modal(`<h2>Upravit datum podání</h2>
   <div class="grid2"><label class="f"><span>Datum podání</span><input id="ed_pod" type="date" value="${c.podano||''}" onchange="${c.behOd?'':"$('#ed_lh').value=addDays(this.value,S.settings.lhutaVydani)"}"></label>
-  <label class="f"><span>Lhůta pro vyjádření</span><input id="ed_lh" type="date" value="${c.lhuta||''}"></label></div>
+  <label class="f"><span>Lhůta pro koordinované stanovisko</span><input id="ed_lh" type="date" value="${c.lhuta||''}"></label></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>saveDates('${cid}'))">Uložit</button></div>`)}
 async function saveDates(cid){const c=getCase(cid),p=$('#ed_pod').value,l=$('#ed_lh').value;if(!p)return toast('Vyplňte datum podání.');
   if(p===c.podano&&l===(c.lhuta||''))return closeModal();

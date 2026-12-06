@@ -58,7 +58,8 @@ function symOf(c,u){if(c.state==='v_priprave')return null;
 function lhutaOf(c){
   if(['v_priprave','posouzeni_podkladu','podklady_posouzeny'].includes(c.state)){const n=S.settings.lhutaVyrozumeni;const z=c.behOd||c.podano;return {k:'vyrozumění',d:n&&z?addDays(z,n):null,from:z}}
   if(c.state==='ceka_na_doplneni')return {k:'přerušeno',stop:1}
-  if(['posuzuje_se','posouzeno'].includes(c.state)){const own=canMgr(c)||!c.lhutaPrispevky;return {k:'vyjádření',d:own?c.lhuta:c.lhutaPrispevky,from:own?(c.behOd||c.podano):(c.behOd&&c.sentAt&&c.behOd>c.sentAt?c.behOd:(c.sentAt||c.podano))}}
+  if(c.state==='posouzeno'&&c.rozhDatum)return {k:'neběží',d:null};
+  if(['posuzuje_se','posouzeno'].includes(c.state)){const own=canMgr(c)||!c.lhutaPrispevky;return {k:own?'stanovisko':'vyjádření úseku',d:own?c.lhuta:c.lhutaPrispevky,from:own?(c.behOd||c.podano):(c.behOd&&c.sentAt&&c.behOd>c.sentAt?c.behOd:(c.sentAt||c.podano))}}
   return {k:c.state==='uzavreno'?'uzavřeno':'zastaveno',d:c.closedAt?c.closedAt.slice(0,10):null,done:1}}
 function lhutaCell(c){const l=lhutaOf(c);
   if(l.stop)return `<small>${l.k}</small><b title="Řízení je přerušeno od zahájení. Lhůty začnou běžet dnem doplnění.">lhůty neběží</b>`;
@@ -89,7 +90,7 @@ const hasRes=(c,u)=>u.state==='postoupeno'||(done(u)&&!u.zmena);
 function passF(c){const sh=shownU(c);
   if(FL.q){const t=norm(FL.q).trim().split(/\s+/),hay=norm([c.zamer,c.spz,c.idDok,c.idZam,user(c.owner).name,...sh.map(u=>u.assignee?user(u.assignee).name:'')].join(' '));
     if(!t.every(w=>hay.includes(w)))return false}
-  if(FL.st.length&&ui.tab!=='done'&&!FL.st.includes(c.state))return false;
+  if(FL.st.length&&ui.tab!=='done'&&!FL.st.includes(stOf(c)))return false;
   if(FL.lh){const l=lhutaOf(c);if(!l.d||l.done)return false;const n=daysLeft(l.d);
     if(FL.lh==='po'&&n>=0)return false;if(FL.lh==='3'&&(n<0||n>3))return false;if(FL.lh==='7'&&(n<0||n>7))return false}
   if(FL.bez.length&&!sh.some(u=>FL.bez.includes(u.code)&&!hasRes(c,u)))return false;
@@ -130,8 +131,8 @@ function activeChips(){const L=[];const x=(t,fn)=>L.push(`<button class="chip sm
 function matrixHtml(){
   const lt=c=>{const l=lhutaOf(c);return l.d||'9999'};
   const so=Object.keys(CASE_ST),cmp=(x,y)=>x<y?-1:x>y?1:0;
-  const all=tabCases(ui.tab),list=all.filter(passF).sort((a,b)=>FL.sort==='lh'?FL.dir*cmp(lt(a),lt(b))||cmp(so.indexOf(a.state),so.indexOf(b.state))
-    :FL.sort==='st'?FL.dir*cmp(so.indexOf(a.state),so.indexOf(b.state))||cmp(lt(a),lt(b))
+  const all=tabCases(ui.tab),list=all.filter(passF).sort((a,b)=>FL.sort==='lh'?FL.dir*cmp(lt(a),lt(b))||cmp(so.indexOf(stOf(a)),so.indexOf(stOf(b)))
+    :FL.sort==='st'?FL.dir*cmp(so.indexOf(stOf(a)),so.indexOf(stOf(b)))||cmp(lt(a),lt(b))
     :ui.tab==='done'?((b.closedAt||'')>(a.closedAt||'')?1:-1):(onMove(b)-onMove(a))||cmp(lt(a),lt(b)));
   const sh=(k,t)=>`<span><button class="srt ${FL.sort===k?'on':''}" onclick="setSort('${k}')" aria-label="Řadit podle: ${t}${FL.sort===k?(FL.dir>0?', vzestupně':', sestupně'):''}">${t}<span class="ar ${FL.sort===k&&FL.dir>0?'a':''}">▲</span><span class="ar ${FL.sort===k&&FL.dir<0?'a':''}">▼</span></button></span>`;
   const cols=matrixCols(),tmpl=`minmax(260px,1fr) 160px 180px ${cols.map(()=>'44px').join(' ')} 44px`;
@@ -166,6 +167,6 @@ function row(c,cols){const o=open===c.id,sh=shownU(c);
   return `<div class="mitem${o?' open':''}"><button class="mr" aria-expanded="${o}" onclick="toggle('${c.id}')">
     <span class="nm"><span class="tw"><span class="star${FAV.has(c.id)?' on':''}" role="button" tabindex="0" title="${FAV.has(c.id)?'Odebrat z oblíbených':'Přidat do oblíbených'}" aria-label="${FAV.has(c.id)?'Odebrat z oblíbených':'Přidat do oblíbených'}" aria-pressed="${FAV.has(c.id)}" onclick="event.stopPropagation();toggleFav('${c.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();toggleFav('${c.id}')}">${STAR}</span>${priIcon(c)}<span class="t" title="${esc(c.zamer)}">${esc(c.zamer)}</span>${o?`<span class="cpy" role="button" tabindex="0" title="Kopírovat název stavby" aria-label="Kopírovat název stavby" data-t="${esc(c.zamer)}" onclick="event.stopPropagation();copyTxt(this.dataset.t)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();copyTxt(this.dataset.t)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>`:''}</span><span class="n">${esc(c.spz)}${c.owner===me?'':` · ${esc(user(c.owner).name)}`}${assignInfo(c)}${pill(c)}</span></span>
     <span class="lh">${lhutaCell(c)}</span>
-    <span><span class="stl ${ST_CLS[c.state]}">${CASE_ST[c.state]}</span></span>
+    <span><span class="stl ${ST_CLS[stOf(c)]}">${CASE_ST[stOf(c)]}</span></span>
     ${cols.map(cell).join('')}<span class="c"><span class="car" aria-hidden="true"></span></span></button>
   ${o?`<div class="det">${detail(c)}</div>`:''}</div>`}

@@ -150,11 +150,11 @@ function versionView(v,u){return `<div class="view">${versionInner(v,u)}</div>`}
 /* související řízení */
 function souvRow(c,x,rm,pre){const r=getCase(x);if(!r)return '';
   return `<div class="souv">${pre?`<span class="small muted">${pre}</span>`:''}<button class="lb" onclick="souvView('${x}')">${esc(r.spz)}</button><span class="t">${esc(r.zamer)}</span>
-    <span class="stl ${ST_CLS[r.state]}">${CASE_ST[r.state]}</span>${r.rozhDatum?`<span class="small muted">rozhodnutí ${fds(r.rozhDatum)}</span>`:''}
+    <span class="stl ${ST_CLS[stOf(r)]}">${CASE_ST[stOf(r)]}</span>${r.rozhDatum?`<span class="small muted">rozhodnutí ${fds(r.rozhDatum)}</span>`:''}
     ${rm?`<button class="cpy x" title="Odebrat vazbu" aria-label="Odebrat vazbu na ${esc(r.spz)}" onclick="act(()=>souvDel('${c.id}','${x}'))">×</button>`:''}</div>`}
 function souvView(id){const r=getCase(id);if(!r)return;const f=r.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);
   modal(`<h2>${esc(r.spz)}</h2><p style="margin-top:-8px">${esc(r.zamer)}</p>
-    <div class="meta1" style="margin:0 0 12px"><span class="stl ${ST_CLS[r.state]}">${CASE_ST[r.state]}</span><span>referent ${esc(user(r.owner).name)}</span>
+    <div class="meta1" style="margin:0 0 12px"><span class="stl ${ST_CLS[stOf(r)]}">${CASE_ST[stOf(r)]}</span><span>referent ${esc(user(r.owner).name)}</span>
       ${r.rozhDatum?`<span class="dot">·</span><span>rozhodnutí ${fds(r.rozhDatum)}${r.rozhCj?` (č. j. ${esc(r.rozhCj)})`:''}</span>${f?` <button class="btn sm" onclick="act(()=>downloadFile('${f.id}'))">Stáhnout rozhodnutí</button>`:''}`:''}</div>
     ${r.useky.map(u=>{const v=lastV(u);return `<div class="view"><b>${u.code} – ${esc(usekName(u.code))}</b>${v?versionInner(v,u):`<div class="small muted" style="margin-top:4px">${esc(resultText(r,u)||'bez vyjádření')}</div>`}</div>`}).join('')||'<p class="muted">Bez úseků.</p>'}
     <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zavřít</button></div>`,'mid')}
@@ -166,7 +166,7 @@ async function souvFind(cid){const c=getCase(cid),qv=($('#sv_q')||{}).value||'',
   if(qv.trim().length<2){box.innerHTML='<div class="small muted">Zadejte aspoň 2 znaky.</div>';return}
   const {data,error}=await sb.rpc('hledat_pripady',{q:qv});if(error){box.innerHTML=`<div class="t-bad small">${esc(error.message)}</div>`;return}
   const L=(data||[]).filter(r=>r.id!==cid);
-  box.innerHTML=L.length?L.map(r=>{const on=c.souvisi.includes(r.id);return `<div class="kitem" style="cursor:default"><div class="row"><b>${esc(r.spz)}</b><span class="stl ${ST_CLS[r.stav]}">${CASE_ST[r.stav]}</span>${r.id_zameru?`<span class="small muted">${esc(r.id_zameru)}</span>`:''}<span class="sp"></span>
+  box.innerHTML=L.length?L.map(r=>{const on=c.souvisi.includes(r.id);return `<div class="kitem" style="cursor:default"><div class="row"><b>${esc(r.spz)}</b><span class="stl ${ST_CLS[stOf(r)]}">${CASE_ST[stOf(r)]}</span>${r.id_zameru?`<span class="small muted">${esc(r.id_zameru)}</span>`:''}<span class="sp"></span>
     ${on?'<span class="small muted">připojeno</span>':`<button class="btn sm pri" onclick="act(()=>souvAdd('${cid}','${r.id}','${esc(r.spz)}'))">Připojit</button>`}</div><div class="small">${esc(r.zamer)}</div>
     <div class="small muted">referent ${esc(r.referent||'')}${r.rozhodnuti_datum?` · rozhodnutí ${fds(r.rozhodnuti_datum)}`:''}</div></div>`}).join(''):'<div class="small muted">Nic nenalezeno.</div>'}
 async function souvAdd(cid,id,spz){await q(sb.from('pripad_vazby').insert({pripad_id:cid,souvisi_id:id}));await addLog(cid,'Související řízení připojeno',spz);closeModal();await refresh();toast('Související řízení připojeno')}
