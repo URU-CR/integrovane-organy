@@ -28,20 +28,20 @@ async function nedotOk(cid,code){const k=cid+code;
 const dlgBtns=(t,fn)=>`<div class="row" style="margin-top:6px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>${fn})">${t}</button></div>`;
 async function prechodA(cid,akce,o={}){await q(sb.rpc('prechod',{p:cid,akce,datum:o.datum||null,termin:o.termin||null,pozn:o.pozn||null}))}
 function vyzvaDlg(cid){const ch=getCase(cid).useky.filter(u=>u.state==='chybi');modal(`<h2>Zaznamenat výzvu k doplnění</h2>
-  ${ch.length?`<div class="view" style="margin:0 0 14px">${ch.map(u=>`<b>${u.code} – ${esc(usekName(u.code))}</b><div class="pre" style="margin-bottom:8px">${esc(u.chybi||'')}</div>`).join('')}</div>`:''}<div class="grid2"><label class="f"><span>Datum vydání výzvy</span><input id="d_dat" type="date" value="${today()}"></label>
+  ${ch.length?`<div class="view" style="margin:0 0 14px">${ch.map(u=>`<b>${u.code} – ${esc(usekName(u.code))}</b><div class="pre" style="margin-bottom:8px">${esc(u.chybi||'')}</div>`).join('')}</div>`:''}<div class="grid2"><label class="f"><span>Datum vydání výzvy</span><input id="d_dat" type="date" max="${today()}" value="${today()}"></label>
   <label class="f"><span>Termín doplnění <em>(nepovinné)</em></span><input id="d_ter" type="date"></label></div>${dlgBtns('Zaznamenat výzvu',`vyzvaOk('${cid}')`)}`)}
 async function vyzvaOk(cid){const d=$('#d_dat').value;if(!d)return toast('Vyplňte datum vydání výzvy.');
   await prechodA(cid,'vyzva',{datum:d,termin:$('#d_ter').value});closeModal();await refresh();toast('Výzva zaznamenána')}
-function vyrozDlg(cid){modal(`<h2>Zaznamenat vyrozumění o zahájení</h2><label class="f"><span>Datum vydání vyrozumění</span><input id="d_dat" type="date" value="${today()}"></label>${dlgBtns('Zaznamenat vyrozumění',`vyrozOk('${cid}')`)}`)}
+function vyrozDlg(cid){modal(`<h2>Zaznamenat vyrozumění o zahájení</h2><label class="f"><span>Datum vydání vyrozumění</span><input id="d_dat" type="date" max="${today()}" value="${today()}"></label>${dlgBtns('Zaznamenat vyrozumění',`vyrozOk('${cid}')`)}`)}
 async function vyrozOk(cid){const d=$('#d_dat').value;if(!d)return toast('Vyplňte datum vydání vyrozumění.');
   await prechodA(cid,'vyrozumeni',{datum:d});closeModal();await refresh();toast('Vyrozumění zaznamenáno')}
 function doplDlg(cid){const c=getCase(cid),ch=c.useky.filter(u=>u.state==='chybi').map(u=>u.code),oth=c.useky.filter(u=>!['chybi'].includes(u.state)&&u.state!=='postoupeno').map(u=>u.code);
-  modal(`<h2>Zaznamenat doplnění</h2><p class="small" style="margin:0 0 10px">Dnem doplnění začnou lhůty běžet znovu od začátku: lhůta pro vyjádření se přepočte na datum doplnění + ${S.settings.lhutaVydani} dní${c.lhutaPrispevky?`, lhůta pro příspěvky úseků na + ${S.settings.lhutaPrispevatel} dní`:''}.</p><label class="f"><span>Datum doplnění</span><input id="d_dat" type="date" value="${today()}"></label>
+  modal(`<h2>Zaznamenat doplnění</h2><p class="small" style="margin:0 0 10px">Dnem doplnění začnou lhůty běžet znovu od začátku: lhůta pro vyjádření se přepočte na datum doplnění + ${S.settings.lhutaVydani} dní${c.lhutaPrispevky?`, lhůta pro příspěvky úseků na + ${S.settings.lhutaPrispevatel} dní`:''}.</p><label class="f"><span>Datum doplnění</span><input id="d_dat" type="date" max="${today()}" value="${today()}"></label>
   <label class="f"><span>Doplněné podklady</span><input id="d_files" type="file" multiple></label>
   <p class="small" style="margin:0 0 6px">Doplnění posoudí ${ch.length?`<b>${ch.join(', ')}</b>, ${ch.length>1?'které ho požadovaly':'který ho požadoval'}`:'úseky, které ho požadovaly'}.</p>
   ${oth.length?`<div class="f"><span>Nechat doplnění posoudit i další úseky</span><div class="row" style="flex-wrap:wrap;gap:6px 18px;margin:4px 0 14px">${oth.map(k=>`<label class="chk"><input type="checkbox" class="d_dalsi" value="${k}"> ${k}</label>`).join('')}</div></div>`:''}
   ${dlgBtns('Zaznamenat doplnění',`doplOk('${cid}')`)}`)}
-async function doplOk(cid){const d=$('#d_dat').value,f=[...$('#d_files').files];if(!d)return toast('Vyplňte datum doplnění.');
+async function doplOk(cid){const d=$('#d_dat').value,f=[...$('#d_files').files];if(!d)return toast('Vyplňte datum doplnění.');if(d>today())return toast('Datum doplnění nemůže být v budoucnosti.');
   if(!f.length)return toast('Nahrajte doplněné podklady.');
   const dalsi=[...document.querySelectorAll('.d_dalsi:checked')].map(x=>x.value);closeModal();await uploadFiles(cid,f);await prechodA(cid,'doplneni',{datum:d,pozn:dalsi.length?'kody:'+dalsi.join(','):null});await refresh();toast('Doplnění zaznamenáno')}
 async function deleteFiles(cid){const c=getCase(cid),live=c.files.filter(f=>!f.deleted&&f.kind!=='Rozhodnutí');if(!live.length)return;
@@ -58,7 +58,7 @@ async function stopOk(cid){const t=$('#d_duv').value.trim();if(!t)return toast('
 /* rozhodnutí */
 function rozhDlg(cid){const c=getCase(cid),f=c.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);
   modal(`<h2>${c.rozhDatum?'Upravit rozhodnutí':'Zaznamenat rozhodnutí'}</h2>
-  <div class="grid2"><label class="f"><span>Datum vydání rozhodnutí</span><input id="r_dat" type="date" value="${c.rozhDatum||today()}"></label>
+  <div class="grid2"><label class="f"><span>Datum vydání rozhodnutí</span><input id="r_dat" type="date" max="${today()}" value="${c.rozhDatum||today()}"></label>
   <label class="f"><span>Číslo jednací <em>(nepovinné)</em></span><input id="r_cj" type="text" value="${esc(c.rozhCj||'')}"></label></div>
   <label class="f"><span>Rozhodnutí (PDF)${f?` <em>– nahráno: ${esc(f.name)}; nový soubor ho nahradí</em>`:''}</span><input id="r_file" type="file" accept=".pdf,application/pdf"></label>
   <p class="small muted" style="margin-top:-4px">Rozhodnutí uvidí všechny úseky případu. Po uzavření případu se na rozdíl od podkladů nesmaže, aby bylo k dispozici v navazujících řízeních.</p>
