@@ -3,6 +3,7 @@
 function metaLine(c){const L=[];
   L.push(`Podáno ${c.podano?fds(c.podano):'–'}${canMgr(c)&&isOpenC(c)?` <button class="lb m" onclick="editDates('${c.id}')">upravit</button>`:''}`);if(c.sentAt)L.push(`předáno úsekům ${fds(c.sentAt)}`);
   c.vyzvy.forEach(v=>L.push(`výzva ${fds(v.datum)}${v.termin?` (termín ${fds(v.termin)})`:''}${v.doplnenoAt?`, doplněno ${fds(v.doplnenoAt)}`:''}`));
+  if(c.behOd)L.push(`<b>lhůty běží od ${fds(c.behOd)}</b>`);
   if(c.vyrozumeni)L.push(`vyrozumění ${fds(c.vyrozumeni)}`);
   if(c.rozhDatum){const f=c.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);L.push(`<b>rozhodnutí ${fds(c.rozhDatum)}</b>${c.rozhCj?` (č. j. ${esc(c.rozhCj)})`:''}${f?` <button class="lb m" onclick="act(()=>downloadFile('${f.id}'))">stáhnout</button>`:''}`)}
   if(c.state==='uzavreno')L.push(`uzavřeno ${fds(c.closedAt)}`);

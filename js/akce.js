@@ -31,7 +31,7 @@ async function createCase(){
   await addLog(c.id,'Případ založen',`${c.spz} – ${c.zamer}`);closeModal();await reload();go('case',c.id);
   if(files.length)await uploadFiles(c.id,files)}
 function editDates(cid){const c=getCase(cid);modal(`<h2>Upravit datum podání</h2>
-  <div class="grid2"><label class="f"><span>Datum podání</span><input id="ed_pod" type="date" value="${c.podano||''}" onchange="$('#ed_lh').value=addDays(this.value,S.settings.lhutaVydani)"></label>
+  <div class="grid2"><label class="f"><span>Datum podání</span><input id="ed_pod" type="date" value="${c.podano||''}" onchange="${c.behOd?'':"$('#ed_lh').value=addDays(this.value,S.settings.lhutaVydani)"}"></label>
   <label class="f"><span>Lhůta pro vyjádření</span><input id="ed_lh" type="date" value="${c.lhuta||''}"></label></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>saveDates('${cid}'))">Uložit</button></div>`)}
 async function saveDates(cid){const c=getCase(cid),p=$('#ed_pod').value,l=$('#ed_lh').value;if(!p)return toast('Vyplňte datum podání.');

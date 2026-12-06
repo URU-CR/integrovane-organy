@@ -56,12 +56,12 @@ function symOf(c,u){if(c.state==='v_priprave')return null;
 
 /* lhůty */
 function lhutaOf(c){
-  if(['v_priprave','posouzeni_podkladu','podklady_posouzeny'].includes(c.state)){const n=S.settings.lhutaVyrozumeni;return {k:'vyrozumění',d:n&&c.podano?addDays(c.podano,n):null,from:c.podano}}
-  if(c.state==='ceka_na_doplneni'){const v=c.vyzvy[c.vyzvy.length-1];return {k:'přerušeno',od:v?v.datum:null}}
-  if(['posuzuje_se','posouzeno'].includes(c.state)){const own=canMgr(c)||!c.lhutaPrispevky;return {k:'vyjádření',d:own?c.lhuta:c.lhutaPrispevky,from:own?c.podano:(c.sentAt||c.podano)}}
+  if(['v_priprave','posouzeni_podkladu','podklady_posouzeny'].includes(c.state)){const n=S.settings.lhutaVyrozumeni;const z=c.behOd||c.podano;return {k:'vyrozumění',d:n&&z?addDays(z,n):null,from:z}}
+  if(c.state==='ceka_na_doplneni')return {k:'přerušeno',stop:1}
+  if(['posuzuje_se','posouzeno'].includes(c.state)){const own=canMgr(c)||!c.lhutaPrispevky;return {k:'vyjádření',d:own?c.lhuta:c.lhutaPrispevky,from:own?(c.behOd||c.podano):(c.behOd&&c.sentAt&&c.behOd>c.sentAt?c.behOd:(c.sentAt||c.podano))}}
   return {k:c.state==='uzavreno'?'uzavřeno':'zastaveno',d:c.closedAt?c.closedAt.slice(0,10):null,done:1}}
 function lhutaCell(c){const l=lhutaOf(c);
-  if(l.od)return `<small>${l.k}</small><b>od ${fds(l.od)}</b>`;
+  if(l.stop)return `<small>${l.k}</small><b title="Řízení je přerušeno od zahájení. Lhůty začnou běžet dnem doplnění.">lhůty neběží</b>`;
   if(!l.d)return `<small>${l.k}</small><b>–</b>`;
   if(l.done)return `<small>${l.k}</small><b>${fds(l.d)}</b>`;
   const n=daysLeft(l.d),tot=l.from?Math.max(1,daysLeft(l.d)-daysLeft(l.from)):0,pct=tot?Math.min(100,Math.max(0,Math.round((tot-n)/tot*100))):null;
@@ -128,7 +128,7 @@ function activeChips(){const L=[];const x=(t,fn)=>L.push(`<button class="chip sm
   if(FL.fav)x('jen oblíbené',`setF('fav',true,false)`);
   return L.join('')}
 function matrixHtml(){
-  const lt=c=>{const l=lhutaOf(c);return l.d||l.od||'9999'};
+  const lt=c=>{const l=lhutaOf(c);return l.d||'9999'};
   const so=Object.keys(CASE_ST),cmp=(x,y)=>x<y?-1:x>y?1:0;
   const all=tabCases(ui.tab),list=all.filter(passF).sort((a,b)=>FL.sort==='lh'?FL.dir*cmp(lt(a),lt(b))||cmp(so.indexOf(a.state),so.indexOf(b.state))
     :FL.sort==='st'?FL.dir*cmp(so.indexOf(a.state),so.indexOf(b.state))||cmp(lt(a),lt(b))

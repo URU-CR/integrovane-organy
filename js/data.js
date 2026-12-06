@@ -20,7 +20,7 @@ async function reload(){
     useky:useky.map(u=>({code:u.code,name:u.name,lead:u.lead,poradi:u.poradi,zmocneni:u.zmocneni||''})),
     users:ucty.map(u=>({id:u.id,name:u.name,email:u.email||'',roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id,utvar:u.utvar})),
     utvary:ut,texty:tx,
-    cases:pr.map(p=>({id:p.id,spz:p.spz,cj:p.cj,zamer:p.zamer,misto:p.misto,podano:p.podano,lhuta:p.lhuta,lhutaPrispevky:p.lhuta_prispevky,
+    cases:pr.map(p=>({id:p.id,spz:p.spz,cj:p.cj,zamer:p.zamer,misto:p.misto,podano:p.podano,behOd:p.beh_od||null,lhuta:p.lhuta,lhutaPrispevky:p.lhuta_prispevky,
       sentAt:p.sent_at,idDok:p.id_dokumentace||'',idZam:p.id_zameru||'',owner:p.owner,coordinator:p.coordinator,state:p.stav,vsemDO:p.vsem_do,createdAt:p.created_at,closedAt:p.closed_at,vyrozumeni:p.vyrozumeni,zastavenoDuvod:p.zastaveno_duvod,priorita:p.priorita||0,popis:p.popis||'',rozhDatum:p.rozhodnuti_datum,rozhCj:p.rozhodnuti_cj||'',souvisi:vz.filter(v=>v.pripad_id===p.id).map(v=>v.souvisi_id),navazuje:vz.filter(v=>v.souvisi_id===p.id).map(v=>v.pripad_id),
       files:so.filter(f=>f.pripad_id===p.id).map(f=>({id:f.id,name:f.name,size:f.size,type:f.type,kind:f.kind,path:f.path,at:f.at,by:f.by,deleted:f.deleted_at})),
       vyzvy:vy.filter(v=>v.pripad_id===p.id).map(v=>({id:v.id,datum:v.datum,termin:v.termin,useky:v.useky,doplnenoAt:v.doplneno_at})),
