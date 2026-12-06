@@ -1,19 +1,34 @@
 /* Integrované orgány – Rozbalený detail případu */
 /* rozbalený detail */
-function metaLine(c){const L=[];
-  L.push(`Podáno ${c.podano?fds(c.podano):'–'}${canMgr(c)&&isOpenC(c)?` <button class="lb m" onclick="editDates('${c.id}')">upravit</button>`:''}`);if(c.sentAt)L.push(`předáno úsekům ${fds(c.sentAt)}`);
-  c.vyzvy.forEach((v,i)=>L.push(`${c.vyzvy.length>1?(i+1)+'. ':''}výzva ${fds(v.datum)}${v.doplnenoAt?` → doplněno ${fds(v.doplnenoAt)}`:v.termin?` (termín ${fds(v.termin)})`:''}`));
-  if(c.behOd)L.push(`<b>lhůty běží od ${fds(c.behOd)}</b>`);
-  if(c.vyrozumeni)L.push(`vyrozumění ${fds(c.vyrozumeni)}`);
-  if(c.rozhDatum){const f=c.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);L.push(`<b>rozhodnutí ${fds(c.rozhDatum)}</b>${c.rozhCj?` (č. j. ${esc(c.rozhCj)})`:''}${f?` <button class="lb m" onclick="act(()=>downloadFile('${f.id}'))">stáhnout</button>`:''}`)}
-  if(c.state==='uzavreno')L.push(`uzavřeno ${fds(c.closedAt)}`);
-  if(c.state==='zastaveno')L.push(`zastaveno ${fds(c.closedAt)}${c.zastavenoDuvod?`: ${esc(c.zastavenoDuvod)}`:''}`);
-  if(c.owner!==me)L.push(`referent ${esc(user(c.owner).name)}`);
-  return L.map(x=>`<span>${x}</span>`).join('<span class="dot">·</span>')+idLines(c)}
-function idLines(c){const own=canMgr(c),ba=c.files.some(f=>!f.deleted&&isBA(f.name));if(!c.idDok&&!c.idZam&&!own&&!ba)return '';
-  const item=(l,v)=>`<span class="dot">·</span><span class="idl">${l} <code>${esc(v)}</code><button class="cpy" title="Kopírovat" aria-label="Kopírovat ${l}" onclick="copyTxt('${esc(v)}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></span>`;
-  const has=c.idDok||c.idZam,links=isOpenC(c)?[ba&&(own||!c.idDok)?`<button class="lb m" onclick="act(()=>scanCase('${c.id}',null,false))">načíst ID dokumentace ze žádosti</button>`:'',own?`<button class="lb m" onclick="editIds('${c.id}')">${has?'upravit ID dokumentace':'zadat ID dokumentace'}</button>`:''].filter(Boolean).join(' '):'';
-  return `${c.idDok?item('ID dokumentace',c.idDok):''}${c.idZam?item('ID záměru',c.idZam):''}${links?`<span class="dot">·</span>${links}`:''}`}
+const IC={
+  edit:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  add:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  scan:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>',
+  down:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  copy:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'};
+const icb=(ic,t,on)=>`<button class="cpy" title="${t}" aria-label="${t}" onclick="${on}">${IC[ic]}</button>`;
+/* přehled údajů případu: průběh řízení, identifikace záměru, související řízení */
+function facts(c){const own=canMgr(c)&&isOpenC(c),R=[],j=L=>L.map(x=>`<span>${x}</span>`).join('<span class="dot">·</span>');
+  const P=[`podáno ${c.podano?fds(c.podano):'–'}${own?icb('edit','Upravit datum podání a lhůtu',`editDates('${c.id}')`):''}`];
+  if(c.sentAt)P.push(`předáno úsekům ${fds(c.sentAt)}`);
+  c.vyzvy.forEach((v,i)=>P.push(`${c.vyzvy.length>1?(i+1)+'. ':''}výzva ${fds(v.datum)}${v.doplnenoAt?` → doplněno ${fds(v.doplnenoAt)}`:v.termin?` (termín ${fds(v.termin)})`:''}`));
+  if(c.behOd)P.push(`<b>lhůty běží od ${fds(c.behOd)}</b>`);
+  if(c.vyrozumeni)P.push(`vyrozumění ${fds(c.vyrozumeni)}`);
+  if(c.rozhDatum){const f=c.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);P.push(`<b>rozhodnutí ${fds(c.rozhDatum)}</b>${c.rozhCj?` (č. j. ${esc(c.rozhCj)})`:''}${f?icb('down','Stáhnout rozhodnutí',`act(()=>downloadFile('${f.id}'))`):''}`)}
+  if(c.state==='uzavreno')P.push(`uzavřeno ${fds(c.closedAt)}`);
+  if(c.state==='zastaveno')P.push(`zastaveno ${fds(c.closedAt)}${c.zastavenoDuvod?`: ${esc(c.zastavenoDuvod)}`:''}`);
+  R.push(['Průběh',j(P)]);
+  const ba=isOpenC(c)&&c.files.some(f=>!f.deleted&&isBA(f.name))&&(own||!c.idDok);
+  const id=(l,v)=>`${l} <code>${esc(v)}</code>${icb('copy','Kopírovat '+l,`copyTxt('${esc(v)}')`)}`;
+  const I=[c.idDok?id('dokumentace',c.idDok):'',c.idZam?id('záměru',c.idZam):''].filter(Boolean);
+  const tools=`${own?icb('edit','Upravit ID dokumentace a ID záměru',`editIds('${c.id}')`):''}${ba?icb('scan','Načíst ID dokumentace ze žádosti',`act(()=>scanCase('${c.id}',null,false))`):''}`;
+  if(I.length||tools)R.push(['ID',`${I.length?j(I):'<span class="muted">nezadáno</span>'}<span class="tools">${tools}</span>`]);
+  if(c.owner!==me)R.push(['Referent',esc(user(c.owner).name)]);
+  const S1=c.souvisi.filter(getCase),N=c.navazuje.filter(x=>getCase(x)&&visibleCases().includes(getCase(x)));
+  const add=own?`<span class="tools">${icb('add','Připojit související řízení – předchozí řízení ke stejnému záměru, aby úseky viděly, jak v něm byly vypořádány veřejné zájmy',`souvDlg('${c.id}')`)}</span>`:'';
+  if(S1.length||N.length)R.push(['Související',`<div class="sv">${S1.map(x=>souvRow(c,x,own)).join('')}${N.map(x=>souvRow(c,x,false,'navazující')).join('')}${add}</div>`]);
+  else if(own)R.push(['Související',`<span class="muted">žádná</span>${add}`]);
+  return `<dl class="facts">${R.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`}
 function nextText(c){const isM=canMgr(c);
   if(isM&&c.state==='posouzeni_podkladu'&&chybiCodes(c).length){const ch=chybiCodes(c),rest=c.useky.filter(u=>!['ok','chybi','nedotceny','postoupeno'].includes(u.podklady||'')).map(u=>u.code);
     return `${ch.join(', ')} ${ch.length>1?'požadují':'požaduje'} doplnění podkladů – bude potřeba vyzvat stavebníka. Výzvu zaznamenáte, až podklady posoudí i ${rest.join(', ')}.`}
@@ -84,11 +99,10 @@ function othersStrip(c){if(canMgr(c))return '';const O=c.useky.filter(u=>!mineU(
   ${O.filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span><button class="lb m" onclick="ui.open['${c.id+u.code}']=false;render.force=true;render()">skrýt</button></div>${versionInner(lastV(u),u)}</div>`).join('')}`}
 function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
   const fo=ui.files[c.id]??(c.state==='v_priprave'||c.useky.some(u=>actFor(c,u)&&u.state==='kontrola')||c.files.some(f=>f.by!==me&&!f.deleted&&f.at>newSince(c)));
-  return `<div class="meta1">${metaLine(c)}</div>
+  return `${facts(c)}
     ${popisBlock(c)}
     ${c.state==='v_priprave'&&!shownU(c).length?'':ugrid(c)}
     ${othersStrip(c)}
-    ${souvBlock(c)}
     ${filesPanel(c,isOwner&&isOpenC(c),fo)}
     ${nt||acts?`<div class="todo${canMgr(c)&&chybiCodes(c).length?' warn':''}">${nt?`<p class="next">${esc(nt)}</p>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div>`:''}
     ${doActions(c)}
@@ -132,15 +146,10 @@ function versionInner(v,u){const x=v.content;return `${x.zajmy?`<h4>Výsledek</h
 function versionView(v,u){return `<div class="view">${versionInner(v,u)}</div>`}
 
 /* související řízení */
-function souvRow(c,x,rm){const r=getCase(x);if(!r)return '';
-  return `<div class="souv"><button class="lb" onclick="souvView('${x}')">${esc(r.spz)}</button><span class="t">${esc(r.zamer)}</span>
+function souvRow(c,x,rm,pre){const r=getCase(x);if(!r)return '';
+  return `<div class="souv">${pre?`<span class="small muted">${pre}</span>`:''}<button class="lb" onclick="souvView('${x}')">${esc(r.spz)}</button><span class="t">${esc(r.zamer)}</span>
     <span class="stl ${ST_CLS[r.state]}">${CASE_ST[r.state]}</span>${r.rozhDatum?`<span class="small muted">rozhodnutí ${fds(r.rozhDatum)}</span>`:''}
-    ${rm?`<button class="lb m" title="Odebrat vazbu" aria-label="Odebrat vazbu na ${esc(r.spz)}" onclick="act(()=>souvDel('${c.id}','${x}'))">odebrat</button>`:''}</div>`}
-function souvBlock(c){const m=canMgr(c)&&isOpenC(c),S1=c.souvisi.filter(getCase),N=c.navazuje.filter(x=>getCase(x)&&visibleCases().includes(getCase(x)));
-  if(!S1.length&&!N.length&&!m)return '';
-  return `<div class="souvb"><div class="row"><span class="tl">Související řízení</span>${m?`<button class="lb m" onclick="souvDlg('${c.id}')">+ přidat související řízení</button>`:''}</div>
-    ${S1.map(x=>souvRow(c,x,m)).join('')}${N.length?`<div class="small muted" style="margin-top:4px">Navazující řízení:</div>${N.map(x=>souvRow(c,x,false)).join('')}`:''}
-    ${!S1.length&&!N.length?'<div class="small muted">Žádné. Připojte předchozí řízení ke stejnému záměru, aby úseky viděly, jak v něm byly vypořádány veřejné zájmy.</div>':''}</div>`}
+    ${rm?`<button class="cpy x" title="Odebrat vazbu" aria-label="Odebrat vazbu na ${esc(r.spz)}" onclick="act(()=>souvDel('${c.id}','${x}'))">×</button>`:''}</div>`}
 function souvView(id){const r=getCase(id);if(!r)return;const f=r.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);
   modal(`<h2>${esc(r.spz)}</h2><p style="margin-top:-8px">${esc(r.zamer)}</p>
     <div class="meta1" style="margin:0 0 12px"><span class="stl ${ST_CLS[r.state]}">${CASE_ST[r.state]}</span><span>referent ${esc(user(r.owner).name)}</span>
@@ -165,10 +174,12 @@ async function souvDel(cid,id){const r=getCase(id);await q(sb.from('pripad_vazby
 function popisBlock(c){const m=canMgr(c)&&isOpenC(c),ed=ui.popis===c.id,k='pop_'+c.id;
   if(ed)return `<div class="popis"><span class="tl">Popis záměru</span><textarea id="pop_t" rows="6" placeholder="Popis záměru – lze zkopírovat z VITY">${esc(c.popis)}</textarea>
     <div class="row"><span class="small muted">Popis uvidí všechny úseky případu a mohou si ho vložit do odůvodnění.</span><span class="sp"></span><button class="btn sm" onclick="ui.popis=null;render.force=true;render()">Zrušit</button><button class="btn sm pri" onclick="act(()=>popisSave('${c.id}'))">Uložit popis</button></div></div>`;
-  if(!c.popis)return m?`<div class="popis"><button class="lb m" onclick="ui.popis='${c.id}';render.force=true;render()">+ přidat popis záměru</button></div>`:'';
-  const o=!!ui.open[k],cp=`<button class="cpy" title="Kopírovat popis" aria-label="Kopírovat popis záměru" data-t="${esc(c.popis)}" onclick="copyTxt(this.dataset.t)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>`;
-  return `<div class="panel ppop"><div class="ph"><button class="ptog" aria-expanded="${o}" onclick="ui.open['${k}']=!${o};render.force=true;render()"><span class="fcar">${o?'▾':'▸'}</span> Popis záměru</button><span class="sp"></span>${cp}
-    ${m?`<button class="btn sm" onclick="ui.popis='${c.id}';render.force=true;render()">Upravit</button>`:''}</div>
+  if(!c.popis&&!m)return '';
+  const o=!!ui.open[k]&&!!c.popis,ed1=`ui.popis='${c.id}';render.force=true;render()`;
+  return `<div class="panel ppop"><div class="ph">${c.popis?`<button class="ptog" aria-expanded="${o}" onclick="ui.open['${k}']=!${o};render.force=true;render()"><span class="fcar">${o?'▾':'▸'}</span> Popis záměru</button>`
+      :`<button class="ptog" onclick="${ed1}"><span class="fcar">+</span> Popis záměru <span class="muted" style="font-weight:400">– nevyplněno, lze zkopírovat z VITY</span></button>`}<span class="sp"></span>
+    ${c.popis?`<button class="cpy" title="Kopírovat popis" aria-label="Kopírovat popis záměru" data-t="${esc(c.popis)}" onclick="copyTxt(this.dataset.t)">${IC.copy}</button>`:''}
+    ${m&&c.popis?icb('edit','Upravit popis záměru',ed1):''}</div>
     ${o?`<div class="ptxt">${esc(c.popis)}</div>`:''}</div>`}
 async function popisSave(cid){const t=($('#pop_t')||{}).value??'',c=getCase(cid),nv=t.replace(/\r/g,'').trim();
   if(nv!==c.popis){await q(sb.from('pripady').update({popis:nv}).eq('id',cid));await addLog(cid,c.popis?'Popis záměru upraven':'Popis záměru doplněn')}
