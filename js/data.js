@@ -52,6 +52,8 @@ function ucastnici(c){const M=new Map(),add=(id,r)=>{if(!id||id===me)return;cons
   c.useky.forEach(u=>{add(u.assignee,u.code);if(!u.assignee)add(u.lead||usekLead(u.code),u.code+' – přiděluje')});
   return [...M.values()].filter(x=>user(x.id)&&user(x.id).id)}
 const vzOf=c=>VZ.filter(v=>v.pripad_id===c.id);
+/* zvýraznění „nový“ trvá, dokud je případ otevřený; zmizí zavřením karty, sbalením vzkazů nebo odpovědí */
+const vzSeen=cid=>VZ.forEach(v=>{if(v.pripad_id===cid)VZ_NEW.delete(v.id)});
 const vzUnread=c=>vzOf(c).filter(v=>v.komu===me&&!v.precteno_at);
 async function vzRead(cid){const L=VZ.filter(v=>v.pripad_id===cid&&v.komu===me&&!v.precteno_at);if(!L.length)return;const t=now();
   L.forEach(v=>{VZ_NEW.add(v.id);v.precteno_at=t});const {error}=await sb.from('vzkazy').update({precteno_at:t}).in('id',L.map(v=>v.id));if(error)console.error(error)}
@@ -59,7 +61,7 @@ async function vzSend(cid){const k=$('#vz_komu_'+cid),t=$('#vz_txt_'+cid),txt=(t
   if(!k.value)return toast('Vyberte, komu vzkaz posíláte.');if(!txt)return toast('Napište text vzkazu.');
   const {data,error}=await sb.from('vzkazy').insert({pripad_id:cid,od:me,komu:k.value,text:txt}).select().single();
   if(error)return toast('Vzkaz se nepodařilo odeslat: '+error.message,10000);
-  VZ.push(data);ui.vzTxt[cid]='';render.force=true;render();toast('Vzkaz odeslán: '+user(k.value).name)}
+  vzSeen(cid);VZ.push(data);ui.vzTxt[cid]='';render.force=true;render();toast('Vzkaz odeslán: '+user(k.value).name)}
 function vzTo(cid,uid){ui.vz[cid]=true;ui.vzKomu[cid]=uid;render.force=true;render();setTimeout(()=>{const t=$('#vz_txt_'+cid);if(t){t.focus();t.scrollIntoView({block:'center',behavior:'smooth'})}},30)}
 /* adresná upozornění: jen důležité změny pro mě (vznikají na serveru) */
 const upUnread=()=>UP.filter(n=>!n.precteno_at&&getCase(n.pripad_id));

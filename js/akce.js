@@ -2,7 +2,7 @@
 /* ---------- akce ---------- */
 let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{},co:{},ex:{},r1:{},r1t:{},za:{},vz:{},vzKomu:{},vzTxt:{},tab:'open'};
 function go(name,id){if(name==='case'){view={name:'cases'};ui.tab='open';open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
-function toggle(id){open=open===id?null:id;if(open){markSeen(open);const c=getCase(open);startMine(c);
+function toggle(id){if(open)vzSeen(open);open=open===id?null:id;if(open){markSeen(open);const c=getCase(open);startMine(c);
   if(!c.idDok&&!scanned[open]&&c.files.some(f=>!f.deleted&&isBA(f.name))){scanned[open]=1;act(()=>scanCase(open,null,true))}}render.force=true;render()}
 async function startMine(c){const L=c.useky.filter(u=>u.assignee===me&&!u.zahajeno&&u.state!=='nepridelen');if(!L.length)return;
   const t=now();L.forEach(u=>u.zahajeno=t);

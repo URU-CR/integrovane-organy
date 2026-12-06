@@ -202,7 +202,7 @@ function popisDoOduv(cid,code){const c=getCase(cid),u=getU(c,code),cur=u.draft.o
 function vzPanel(c){if(!isOpenC(c)&&!keptC(c)&&!vzOf(c).length)return '';const P=ucastnici(c),L=vzOf(c),un=L.filter(v=>VZ_NEW.has(v.id)).length,o=ui.vz[c.id]??!!un,can=isOpenC(c)||keptC(c);
   const kom=ui.vzKomu[c.id]||'',nm=id=>esc(user(id).name);
   const role=id=>{const x=P.find(p=>p.id===id);return x?x.r.join(', '):''};
-  return `<div class="panel vzp"><div class="ph"><button class="ptog" aria-expanded="${o}" onclick="ui.vz['${c.id}']=!${o};render.force=true;render()"><span class="fcar">${o?'▾':'▸'}</span> Vzkazy <span class="muted">(${L.length})</span>${un?` <span class="badge new">${un} ${un===1?'nový':'nové'}</span>`:''}</button>
+  return `<div class="panel vzp"><div class="ph"><button class="ptog" aria-expanded="${o}" onclick="${o?`vzSeen('${c.id}');`:''}ui.vz['${c.id}']=!${o};render.force=true;render()"><span class="fcar">${o?'▾':'▸'}</span> Vzkazy <span class="muted">(${L.length})</span>${un?` <span class="badge new">${un} ${un===1?'nový':'nové'}</span>`:''}</button>
     <span class="sp"></span><span class="small muted">vidí jen odesílatel a adresát</span></div>
   ${o?`<div class="pb">${L.length?`<div class="vzl">${L.map(v=>{const mine=v.od===me,other=mine?v.komu:v.od;return `<div class="vz ${mine?'me':''} ${VZ_NEW.has(v.id)?'nw':''}">
       <div class="vh"><b>${mine?'Vy':nm(v.od)}</b> → ${mine?nm(v.komu):'vám'}<span class="sp"></span><span class="small muted">${fdt(v.at)}${mine?(v.precteno_at?' · přečteno':' · nepřečteno'):''}</span>${!mine&&can&&P.some(p=>p.id===other)?` <button class="lb m" onclick="vzTo('${c.id}','${other}')">odpovědět</button>`:''}</div>
