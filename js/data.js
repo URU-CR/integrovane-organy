@@ -7,12 +7,12 @@ const localDraft={};               // rozepsaný text má přednost před tím, 
 function err(e){console.error(e);const m=e&&(e.message||e.error_description)||String(e);toast('Chyba: '+m,10000);throw e}
 async function q(p){const r=await p;if(r.error)err(r.error);return r.data}
 async function reload(){
-  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc,ut,tx,fv,vz,od,up]=await Promise.all([
+  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc,ut,tx,fv,vz,od,up,vk]=await Promise.all([
     q(sb.from('ucty').select('*').order('name')),q(sb.from('useky').select('*').order('poradi').order('code')),
     q(sb.from('nastaveni').select('*').maybeSingle()),q(sb.from('pripady').select('*').order('created_at',{ascending:false})),
     q(sb.from('pripad_useky').select('*')),q(sb.from('verze').select('*').order('no')),q(sb.from('vraceni').select('*').order('at')),
-    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id')),q(sb.from('precteno').select('*')),q(sb.from('utvary').select('*').order('poradi')),q(sb.from('texty').select('*').order('poradi')),q(sb.from('oblibene').select('pripad_id')),q(sb.from('pripad_vazby').select('pripad_id,souvisi_id')),q(sb.from('odlozene').select('pripad_id')),q(sb.from('upozorneni').select('*').gte('at',addDays(today(),-30)).order('at',{ascending:false}).limit(60))]);
-  FAV=new Set(fv.map(x=>x.pripad_id));ODL=new Set((od||[]).map(x=>x.pripad_id));UP=up||[];
+    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id')),q(sb.from('precteno').select('*')),q(sb.from('utvary').select('*').order('poradi')),q(sb.from('texty').select('*').order('poradi')),q(sb.from('oblibene').select('pripad_id')),q(sb.from('pripad_vazby').select('pripad_id,souvisi_id')),q(sb.from('odlozene').select('pripad_id')),q(sb.from('upozorneni').select('*').gte('at',addDays(today(),-30)).order('at',{ascending:false}).limit(60)),q(sb.from('vzkazy').select('*').order('at'))]);
+  FAV=new Set(fv.map(x=>x.pripad_id));ODL=new Set((od||[]).map(x=>x.pripad_id));UP=up||[];VZ=vk||[];
   const meRow=ucty.find(u=>u.auth_id===session.user.id);me=meRow&&meRow.active?meRow.id:null;
   const ord=Object.fromEntries(useky.map((u,i)=>[u.code,i]));
   SEEN=Object.fromEntries(pc.map(x=>[x.pripad_id,x.seen_at]));
@@ -45,7 +45,22 @@ document.addEventListener('pointercancel',()=>{ptrDown=false;setTimeout(flushRen
 document.addEventListener('focusout',()=>setTimeout(flushRender,0));
 async function refresh(){await reload();render.force=true;render()}
 let rtT;
-let FAV=new Set(),ODL=new Set(),UP=[];
+let FAV=new Set(),ODL=new Set(),UP=[],VZ=[];const VZ_NEW=new Set();
+/* vzkazy: soukromé zprávy mezi lidmi zapojenými do případu */
+function ucastnici(c){const M=new Map(),add=(id,r)=>{if(!id||id===me)return;const x=M.get(id);if(x){if(!x.r.includes(r))x.r.push(r)}else M.set(id,{id,r:[r]})};
+  add(c.owner,'referent');if(c.coordinator)add(c.coordinator,'koordinátor');
+  c.useky.forEach(u=>{add(u.assignee,u.code);if(!u.assignee)add(u.lead||usekLead(u.code),u.code+' – přiděluje')});
+  return [...M.values()].filter(x=>user(x.id)&&user(x.id).id)}
+const vzOf=c=>VZ.filter(v=>v.pripad_id===c.id);
+const vzUnread=c=>vzOf(c).filter(v=>v.komu===me&&!v.precteno_at);
+async function vzRead(cid){const L=VZ.filter(v=>v.pripad_id===cid&&v.komu===me&&!v.precteno_at);if(!L.length)return;const t=now();
+  L.forEach(v=>{VZ_NEW.add(v.id);v.precteno_at=t});const {error}=await sb.from('vzkazy').update({precteno_at:t}).in('id',L.map(v=>v.id));if(error)console.error(error)}
+async function vzSend(cid){const k=$('#vz_komu_'+cid),t=$('#vz_txt_'+cid),txt=(t.value||'').trim();
+  if(!k.value)return toast('Vyberte, komu vzkaz posíláte.');if(!txt)return toast('Napište text vzkazu.');
+  const {data,error}=await sb.from('vzkazy').insert({pripad_id:cid,od:me,komu:k.value,text:txt}).select().single();
+  if(error)return toast('Vzkaz se nepodařilo odeslat: '+error.message,10000);
+  VZ.push(data);ui.vzTxt[cid]='';render.force=true;render();toast('Vzkaz odeslán: '+user(k.value).name)}
+function vzTo(cid,uid){ui.vz[cid]=true;ui.vzKomu[cid]=uid;render.force=true;render();setTimeout(()=>{const t=$('#vz_txt_'+cid);if(t){t.focus();t.scrollIntoView({block:'center',behavior:'smooth'})}},30)}
 /* adresná upozornění: jen důležité změny pro mě (vznikají na serveru) */
 const upUnread=()=>UP.filter(n=>!n.precteno_at&&getCase(n.pripad_id));
 async function upRead(ids){ids=ids.filter(Boolean);if(!ids.length)return;const t=now();UP.forEach(n=>{if(ids.includes(n.id)&&!n.precteno_at)n.precteno_at=t});
@@ -94,7 +109,7 @@ function pill(c){if(!isOpenC(c)&&!keptC(c))return '';const n=unread(c);if(!n.len
   const files=n.some(l=>UPLOAD.test(l.action));
   const t=files?'nové podklady':n.length===1?n[0].action:`${n.length} ${plural(n.length)}`;
   return `<span class="pill${files?' f':''}" title="${esc(n.map(l=>l.action).join('\n'))}">${esc(t)}</span>`}
-async function markSeen(cid){upRead(UP.filter(n=>n.pripad_id===cid&&!n.precteno_at).map(n=>n.id));prevSeen[cid]=prevSeen[cid]??(SEEN[cid]||'');SEEN[cid]=now();
+async function markSeen(cid){vzRead(cid);upRead(UP.filter(n=>n.pripad_id===cid&&!n.precteno_at).map(n=>n.id));prevSeen[cid]=prevSeen[cid]??(SEEN[cid]||'');SEEN[cid]=now();
   const {error}=await sb.from('precteno').upsert({ucet:me,pripad_id:cid,seen_at:SEEN[cid]});if(error)console.error(error)}
 
 /* ---------- přihlášení ---------- */

@@ -1,6 +1,6 @@
 /* Integrované orgány – Akce nad případy (založení, předání, přidělení, vyjádření, vrácení) */
 /* ---------- akce ---------- */
-let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{},co:{},ex:{},r1:{},r1t:{},za:{},tab:'open'};
+let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{},co:{},ex:{},r1:{},r1t:{},za:{},vz:{},vzKomu:{},vzTxt:{},tab:'open'};
 function go(name,id){if(name==='case'){view={name:'cases'};ui.tab='open';open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
 function toggle(id){open=open===id?null:id;if(open){markSeen(open);const c=getCase(open);startMine(c);
   if(!c.idDok&&!scanned[open]&&c.files.some(f=>!f.deleted&&isBA(f.name))){scanned[open]=1;act(()=>scanCase(open,null,true))}}render.force=true;render()}

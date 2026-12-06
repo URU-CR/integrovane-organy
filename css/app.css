@@ -255,3 +255,9 @@ table.ut td{padding:7px 9px;vertical-align:middle}table.ut td.r{text-align:right
 .bellp .bi.new::before{content:'';position:absolute;left:11px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--primary)}
 .bellp .bt{display:block;font-size:14px}.bellp .bc{display:block;font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bellp .bd{display:block;font-size:11px;color:var(--text-muted);margin-top:2px}
 .bellp .bempty{padding:16px 14px;color:var(--text-muted);font-size:13px}
+.vzp .pb{padding:10px 12px}.vzl{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;max-height:340px;overflow:auto}
+.vz{border:1px solid var(--line-soft);border-left:3px solid var(--neutral);padding:6px 10px;max-width:80%}.vz.me{align-self:flex-end;border-left-color:var(--primary);background:var(--bg,#f3f5f8)}
+.vz.nw{border-left-color:#e60012}.vz .vh{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted)}.vz .vh b{color:var(--text)}
+.vz .vt{white-space:pre-wrap;font-size:14px;margin-top:3px}
+.vzf{display:grid;grid-template-columns:260px 1fr auto;gap:8px;align-items:start}.vzf textarea{min-height:38px;margin:0}
+.who2+.cpy{vertical-align:middle}

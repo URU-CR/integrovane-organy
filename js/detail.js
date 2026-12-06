@@ -5,6 +5,7 @@ const IC={
   add:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   scan:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>',
   down:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  mail:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="m3 7 9 6 9-6"/></svg>',
   copy:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'};
 const icb=(ic,t,on)=>`<button class="cpy" title="${t}" aria-label="${t}" onclick="${on}">${IC[ic]}</button>`;
 /* přehled údajů případu: průběh řízení, identifikace záměru, související řízení */
@@ -23,7 +24,7 @@ function facts(c){const own=canMgr(c)&&isOpenC(c),R=[],j=L=>L.map(x=>`<span>${x}
   const I=[c.idDok?id('dokumentace',c.idDok):'',c.idZam?id('záměru',c.idZam):''].filter(Boolean);
   const tools=`${own?icb('edit','Upravit ID dokumentace a ID záměru',`editIds('${c.id}')`):''}${ba?icb('scan','Načíst ID dokumentace ze žádosti',`act(()=>scanCase('${c.id}',null,false))`):''}`;
   if(I.length||tools)R.push(['ID',`${I.length?j(I):'<span class="muted">nezadáno</span>'}<span class="tools">${tools}</span>`]);
-  if(c.owner!==me)R.push(['Referent',esc(user(c.owner).name)]);
+  if(c.owner!==me)R.push(['Referent',`${esc(user(c.owner).name)}${isOpenC(c)||keptC(c)?icb('mail','Napsat vzkaz referentovi',`vzTo('${c.id}','${c.owner}')`):''}`]);
   const S1=c.souvisi.filter(getCase),N=c.navazuje.filter(x=>getCase(x)&&visibleCases().includes(getCase(x)));
   const add=own?`<span class="tools">${icb('add','Připojit související řízení – předchozí řízení ke stejnému záměru, aby úseky viděly, jak v něm byly vypořádány veřejné zájmy',`souvDlg('${c.id}')`)}</span>`:'';
   if(S1.length||N.length)R.push(['Související',`<div class="sv">${S1.map(x=>souvRow(c,x,own)).join('')}${N.map(x=>souvRow(c,x,false,'navazující')).join('')}${add}</div>`]);
@@ -89,7 +90,7 @@ function ugrid(c){const closed=!isOpenC(c);
   return `<div class="ugr">${shownU(c).map(u=>{const k=assignable(u),key=c.id+u.code,v=lastV(u),
     canAssign=sees(assigner(c,u))&&!closed&&['nepridelen','kontrola','chybi','pise'].includes(u.state)&&c.state!=='v_priprave';
     const who=canAssign?`<select aria-label="Zpracovatel ${u.code}" onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">vyberte zpracovatele</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`
-      :u.assignee?`<span class="who2">${esc(user(u.assignee).name)}</span>`:'';
+      :u.assignee?`<span class="who2">${esc(user(u.assignee).name)}</span>${u.assignee!==me&&(isOpenC(c)||keptC(c))?icb('mail','Napsat vzkaz: '+esc(user(u.assignee).name),`vzTo('${c.id}','${u.assignee}')`):''}`:'';
     const rt=resultText(c,u);
     const res=`<span class="res">${rt||'v přípravě'}</span>`,vq=u.state==='chybi'&&u.chybi?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key+'_q']}" onclick="ui.open['${key}_q']=!ui.open['${key}_q'];render.force=true;render()">${ui.open[key+'_q']?'skrýt požadavek':'zobrazit požadavek'}</button>`:'',vb=(v&&(done(u)||u.zmena||u.state==='postoupeno')?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${ui.open[key]?'skrýt vyjádření':'zobrazit vyjádření'}</button>`:'');
     const za=u.assignee&&u.assignee!==me&&sees(u.assignee)&&!closed&&(['kontrola','pise','vraceno'].includes(u.state)||(u.zmena&&done(u)))
@@ -115,6 +116,7 @@ function detail(c){const isOwner=canMgr(c),acts=mgrActions(c)+doEnded(c),nt=next
     ${nt||acts?`<div class="todo${canMgr(c)&&chybiCodes(c).length?' warn':''}">${nt?`<p class="next">${esc(nt)}</p>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div>`:''}
     ${doActions(c)}
     ${c.useky.filter(u=>actFor(c,u)&&(u.state==='pise'||u.state==='vraceno')).map(u=>work(c,u)).join('')}
+    ${vzPanel(c)}
     <div class="dfoot"><button class="lb m" aria-expanded="${!!ui.hist[c.id]}" onclick="ui.hist['${c.id}']=!ui.hist['${c.id}'];render.force=true;render()">Historie</button>
       ${canMgr(c)&&c.state!=='v_priprave'?`<button class="lb m" onclick="go('audit','${c.id}')">Auditní záznam</button>`:''}
       ${canMgr(c)&&c.state!=='posouzeno'&&c.useky.some(u=>lastV(u))?`<button class="lb m" title="Pracovní náhled stanoviska z dosud odeslaných vyjádření" onclick="act(()=>downloadDocx('${c.id}'))">Stáhnout DOCX (rozpracované)</button>`:''}
@@ -195,3 +197,16 @@ async function popisSave(cid){const t=($('#pop_t')||{}).value??'',c=getCase(cid)
 function popisDoOduv(cid,code){const c=getCase(cid),u=getU(c,code),cur=u.draft.oduvodneni||'';
   const add=c.popis.split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('');
   draft(cid,code,'oduvodneni',add+(htmlText(cur)?cur:''));render.force=true;render();toast('Popis vložen do odůvodnění')}
+
+/* vzkazy v rámci případu */
+function vzPanel(c){if(!isOpenC(c)&&!keptC(c)&&!vzOf(c).length)return '';const P=ucastnici(c),L=vzOf(c),un=L.filter(v=>VZ_NEW.has(v.id)).length,o=ui.vz[c.id]??!!un,can=isOpenC(c)||keptC(c);
+  const kom=ui.vzKomu[c.id]||'',nm=id=>esc(user(id).name);
+  const role=id=>{const x=P.find(p=>p.id===id);return x?x.r.join(', '):''};
+  return `<div class="panel vzp"><div class="ph"><button class="ptog" aria-expanded="${o}" onclick="ui.vz['${c.id}']=!${o};render.force=true;render()"><span class="fcar">${o?'▾':'▸'}</span> Vzkazy <span class="muted">(${L.length})</span>${un?` <span class="badge new">${un} ${un===1?'nový':'nové'}</span>`:''}</button>
+    <span class="sp"></span><span class="small muted">vidí jen odesílatel a adresát</span></div>
+  ${o?`<div class="pb">${L.length?`<div class="vzl">${L.map(v=>{const mine=v.od===me,other=mine?v.komu:v.od;return `<div class="vz ${mine?'me':''} ${VZ_NEW.has(v.id)?'nw':''}">
+      <div class="vh"><b>${mine?'Vy':nm(v.od)}</b> → ${mine?nm(v.komu):'vám'}<span class="sp"></span><span class="small muted">${fdt(v.at)}${mine?(v.precteno_at?' · přečteno':' · nepřečteno'):''}</span>${!mine&&can&&P.some(p=>p.id===other)?` <button class="lb m" onclick="vzTo('${c.id}','${other}')">odpovědět</button>`:''}</div>
+      <div class="vt">${esc(v.text)}</div></div>`}).join('')}</div>`:''}
+    ${can?(P.length?`<div class="vzf"><select id="vz_komu_${c.id}" aria-label="Komu" onchange="ui.vzKomu['${c.id}']=this.value"><option value="">komu…</option>${P.map(p=>`<option value="${p.id}" ${kom===p.id?'selected':''}>${nm(p.id)} (${esc(p.r.join(', '))})</option>`).join('')}</select>
+      <textarea id="vz_txt_${c.id}" rows="2" placeholder="Text vzkazu" oninput="ui.vzTxt['${c.id}']=this.value">${esc(ui.vzTxt[c.id]||'')}</textarea>
+      <button class="btn pri" onclick="act(()=>vzSend('${c.id}'))">Odeslat</button></div>`:'<div class="small muted">V případu zatím není nikdo další, komu by šlo napsat.</div>'):''}</div>`:''}</div>`}
