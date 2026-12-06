@@ -89,6 +89,7 @@ function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
     ${c.useky.filter(u=>actFor(c,u)&&(u.state==='pise'||u.state==='vraceno')).map(u=>work(c,u)).join('')}
     <div class="dfoot"><button class="lb m" aria-expanded="${!!ui.hist[c.id]}" onclick="ui.hist['${c.id}']=!ui.hist['${c.id}'];render.force=true;render()">Historie</button>
       ${canMgr(c)&&c.state!=='v_priprave'?`<button class="lb m" onclick="go('audit','${c.id}')">Auditní záznam</button>`:''}
+      ${canMgr(c)&&c.state!=='posouzeno'&&c.useky.some(u=>lastV(u))?`<button class="lb m" title="Pracovní náhled stanoviska z dosud odeslaných vyjádření" onclick="act(()=>downloadDocx('${c.id}'))">Stáhnout DOCX (rozpracované)</button>`:''}
       <span class="sp"></span>${canMgr(c)&&isOpenC(c)?`<button class="lb m" onclick="stopCase('${c.id}')">Zastavit případ</button>`:''}</div>
     ${ui.hist[c.id]?`<ul class="hist">${[...c.log].reverse().map(l=>`<li>${fdt(l.at)} · ${esc(l.byName)}: ${esc(l.action)}${l.detail?' – '+esc(l.detail):''}</li>`).join('')}</ul>`:''}`}
 function filesPanel(c,canUp,fo){
