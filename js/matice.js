@@ -16,8 +16,11 @@ const isOpenC=c=>!['uzavreno','zastaveno'].includes(c.state);
 function roleLabel(){const n=(ME().name||'').split(',')[0].split(/\s+/).filter(w=>w&&w!=='et'&&!/\.$/.test(w));return n.join(' ')||ME().name}
 function tabCases(t){const all=visibleCases();
   if(t==='done')return all.filter(c=>!isOpenC(c));
-  const o=all.filter(isOpenC);return t==='mine'?o.filter(c=>onMove(c)):o}
-function renderNow(){const cnt=t=>tabCases(t).length,isList=view.name==='cases';
+  if(t==='mine')return all.filter(isOpenC).filter(c=>onMove(c));
+  // ve výchozí záložce lze filtrem stavu nebo hledáním dohledat i uzavřené a zastavené
+  const fin=FL.st.some(k=>k==='uzavreno'||k==='zastaveno');
+  return all.filter(c=>isOpenC(c)||(fin&&FL.st.includes(c.state))||(!fin&&FL.q&&FL.q.trim().length>=2))}
+function renderNow(){const cnt=t=>t==='open'?visibleCases().filter(isOpenC).length:tabCases(t).length,isList=view.name==='cases';
   const tb=(t,l,n)=>`<button class="tab ${isList&&ui.tab===t?'on':''}" onclick="setTab('${t}')">${l}${n!=null?' '+n:''}</button>`;
   $('#app').innerHTML=`<header class="top"><div class="in">
     <button class="brand" onclick="setTab('open')">Integrované orgány</button>
@@ -106,7 +109,7 @@ function fPanel(cols){const ch=(k,v,t,multi,extra='')=>{const on=multi?FL[k].inc
     return `<button class="chip sm ${on?'on':''}" aria-pressed="${on}" onclick="setF('${k}',${typeof v==='boolean'?v:`'${v}'`},${multi})">${extra}${t}</button>`};
   const g=(h,x)=>`<div class="fg"><h3>${h}</h3><div class="chips">${x}</div></div>`;
   return `<div class="fpanel">
-    ${ui.tab!=='done'?g('Stav případu',Object.keys(CASE_ST).filter(k=>!['uzavreno','zastaveno'].includes(k)).map(k=>ch('st',k,CASE_ST[k],true)).join('')):''}
+    ${ui.tab!=='done'?g('Stav případu',Object.keys(CASE_ST).map(k=>ch('st',k,CASE_ST[k],true)).join('')):''}
     ${g('Běžící lhůta',Object.entries(LH).map(([k,t])=>ch('lh',k,t,false)).join(''))}
     ${g('Úsek bez výsledku',cols.map(k=>ch('bez',k,k,true)).join(''))}
     ${g('Výsledek úseku',Object.entries(VYS).map(([k,t])=>ch('vys',k,t,true,sym(k)+' ')).join(''))}
