@@ -166,11 +166,10 @@ function popisBlock(c){const m=canMgr(c)&&isOpenC(c),ed=ui.popis===c.id,k='pop_'
   if(ed)return `<div class="popis"><span class="tl">Popis záměru</span><textarea id="pop_t" rows="6" placeholder="Popis záměru – lze zkopírovat z VITY">${esc(c.popis)}</textarea>
     <div class="row"><span class="small muted">Popis uvidí všechny úseky případu a mohou si ho vložit do odůvodnění.</span><span class="sp"></span><button class="btn sm" onclick="ui.popis=null;render.force=true;render()">Zrušit</button><button class="btn sm pri" onclick="act(()=>popisSave('${c.id}'))">Uložit popis</button></div></div>`;
   if(!c.popis)return m?`<div class="popis"><button class="lb m" onclick="ui.popis='${c.id}';render.force=true;render()">+ přidat popis záměru</button></div>`:'';
-  const long=c.popis.length>320||c.popis.split('\n').length>3,o=!!ui.open[k];
-  return `<div class="popis"><div class="row"><span class="tl">Popis záměru</span><span class="sp"></span>
-    <button class="cpy" title="Kopírovat popis" aria-label="Kopírovat popis záměru" data-t="${esc(c.popis)}" onclick="copyTxt(this.dataset.t)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-    ${m?`<button class="lb m" onclick="ui.popis='${c.id}';render.force=true;render()">upravit</button>`:''}</div>
-    <div class="ptxt${long&&!o?' clamp':''}">${esc(c.popis)}</div>${long?`<button class="lb m" onclick="ui.open['${k}']=!${o};render.force=true;render()">${o?'zobrazit méně':'zobrazit celý'}</button>`:''}</div>`}
+  const o=!!ui.open[k],cp=`<button class="cpy" title="Kopírovat popis" aria-label="Kopírovat popis záměru" data-t="${esc(c.popis)}" onclick="copyTxt(this.dataset.t)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>`;
+  return `<div class="panel ppop"><div class="ph"><button class="ptog" aria-expanded="${o}" onclick="ui.open['${k}']=!${o};render.force=true;render()"><span class="fcar">${o?'▾':'▸'}</span> Popis záměru</button><span class="sp"></span>${cp}
+    ${m?`<button class="btn sm" onclick="ui.popis='${c.id}';render.force=true;render()">Upravit</button>`:''}</div>
+    ${o?`<div class="ptxt">${esc(c.popis)}</div>`:''}</div>`}
 async function popisSave(cid){const t=($('#pop_t')||{}).value??'',c=getCase(cid),nv=t.replace(/\r/g,'').trim();
   if(nv!==c.popis){await q(sb.from('pripady').update({popis:nv}).eq('id',cid));await addLog(cid,c.popis?'Popis záměru upraven':'Popis záměru doplněn')}
   ui.popis=null;await refresh();toast('Popis uložen')}
