@@ -84,6 +84,7 @@ function othersStrip(c){if(canMgr(c))return '';const O=c.useky.filter(u=>!mineU(
 function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
   const fo=ui.files[c.id]??(c.state==='v_priprave'||c.useky.some(u=>actFor(c,u)&&u.state==='kontrola')||c.files.some(f=>f.by!==me&&!f.deleted&&f.at>(prevSeen[c.id]??'')));
   return `<div class="meta1">${metaLine(c)}</div>
+    ${popisBlock(c)}
     ${c.state==='v_priprave'&&!shownU(c).length?'':ugrid(c)}
     ${othersStrip(c)}
     ${souvBlock(c)}
@@ -116,7 +117,7 @@ function work(c,u){const d=u.draft,lbl=forWho(c,u)?esc(forWho(c,u))+': ':'',z=ZK
     <div class="radios h" role="radiogroup" aria-label="Výsledek věcného posouzení">${['souhlas','podm','nes'].map(opt).join('')}</div>
     ${dot?`<label class="zm"><span>Zmocnění</span><input type="text" value="${esc(zmoc(u))}" oninput="draft('${c.id}','${u.code}','zmocneni',this.value)"></label>`:''}
     ${z==='podm'?condsEd(c,u):''}
-    ${dot?txtEd(c,u,'oduvodneni',`Odůvodnění vyjádření${!htmlText(d.oduvodneni)&&autoOduv(u.code,d.zajmy)?` <a href="#" class="exa" style="margin-left:10px" onclick="act(()=>setZajmy('${c.id}','${u.code}','${d.zajmy}'));return false">+ vložit standardní větu</a>`:''}`,'Co se posuzovalo a proč se souhlasí / nesouhlasí',110):''}
+    ${dot?txtEd(c,u,'oduvodneni',`Odůvodnění vyjádření${!htmlText(d.oduvodneni)&&autoOduv(u.code,d.zajmy)?` <a href="#" class="exa" style="margin-left:10px" onclick="act(()=>setZajmy('${c.id}','${u.code}','${d.zajmy}'));return false">+ vložit standardní větu</a>`:''}${c.popis?` <a href="#" class="exa" style="margin-left:10px" title="Vloží popis záměru od referenta na začátek odůvodnění" onclick="popisDoOduv('${c.id}','${u.code}');return false">+ vložit popis záměru</a>`:''}`,'Co se posuzovalo a proč se souhlasí / nesouhlasí',110):''}
     ${dot?extras(c,u):''}
     <div class="row"><span class="sp"></span><button class="btn pri" ${dot?'':'disabled'} onclick="submitU('${c.id}','${u.code}')">Odeslat vyjádření</button></div></div></div>`}
 
@@ -158,3 +159,20 @@ async function souvFind(cid){const c=getCase(cid),qv=($('#sv_q')||{}).value||'',
     <div class="small muted">referent ${esc(r.referent||'')}${r.rozhodnuti_datum?` · rozhodnutí ${fds(r.rozhodnuti_datum)}`:''}</div></div>`}).join(''):'<div class="small muted">Nic nenalezeno.</div>'}
 async function souvAdd(cid,id,spz){await q(sb.from('pripad_vazby').insert({pripad_id:cid,souvisi_id:id}));await addLog(cid,'Související řízení připojeno',spz);closeModal();await refresh();toast('Související řízení připojeno')}
 async function souvDel(cid,id){const r=getCase(id);await q(sb.from('pripad_vazby').delete().eq('pripad_id',cid).eq('souvisi_id',id));await addLog(cid,'Související řízení odebráno',r?r.spz:'');await refresh()}
+
+/* popis záměru od referenta */
+function popisBlock(c){const m=canMgr(c)&&isOpenC(c),ed=ui.popis===c.id,k='pop_'+c.id;
+  if(ed)return `<div class="popis"><span class="tl">Popis záměru</span><textarea id="pop_t" rows="6" placeholder="Popis záměru – lze zkopírovat z VITY">${esc(c.popis)}</textarea>
+    <div class="row"><span class="small muted">Popis uvidí všechny úseky případu a mohou si ho vložit do odůvodnění.</span><span class="sp"></span><button class="btn sm" onclick="ui.popis=null;render.force=true;render()">Zrušit</button><button class="btn sm pri" onclick="act(()=>popisSave('${c.id}'))">Uložit popis</button></div></div>`;
+  if(!c.popis)return m?`<div class="popis"><button class="lb m" onclick="ui.popis='${c.id}';render.force=true;render()">+ přidat popis záměru</button></div>`:'';
+  const long=c.popis.length>320||c.popis.split('\n').length>3,o=!!ui.open[k];
+  return `<div class="popis"><div class="row"><span class="tl">Popis záměru</span><span class="sp"></span>
+    <button class="cpy" title="Kopírovat popis" aria-label="Kopírovat popis záměru" data-t="${esc(c.popis)}" onclick="copyTxt(this.dataset.t)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+    ${m?`<button class="lb m" onclick="ui.popis='${c.id}';render.force=true;render()">upravit</button>`:''}</div>
+    <div class="ptxt${long&&!o?' clamp':''}">${esc(c.popis)}</div>${long?`<button class="lb m" onclick="ui.open['${k}']=!${o};render.force=true;render()">${o?'zobrazit méně':'zobrazit celý'}</button>`:''}</div>`}
+async function popisSave(cid){const t=($('#pop_t')||{}).value??'',c=getCase(cid),nv=t.replace(/\r/g,'').trim();
+  if(nv!==c.popis){await q(sb.from('pripady').update({popis:nv}).eq('id',cid));await addLog(cid,c.popis?'Popis záměru upraven':'Popis záměru doplněn')}
+  ui.popis=null;await refresh();toast('Popis uložen')}
+function popisDoOduv(cid,code){const c=getCase(cid),u=getU(c,code),cur=u.draft.oduvodneni||'';
+  const add=c.popis.split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('');
+  draft(cid,code,'oduvodneni',add+(htmlText(cur)?cur:''));render.force=true;render();toast('Popis vložen do odůvodnění')}
