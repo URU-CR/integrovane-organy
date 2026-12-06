@@ -44,9 +44,9 @@ function doplDlg(cid){const c=getCase(cid),ch=c.useky.filter(u=>u.state==='chybi
 async function doplOk(cid){const d=$('#d_dat').value,f=[...$('#d_files').files];if(!d)return toast('Vyplňte datum doplnění.');
   if(!f.length)return toast('Nahrajte doplněné podklady.');
   const vsem=!!($('#d_vsem')||{}).checked;closeModal();await uploadFiles(cid,f);await prechodA(cid,'doplneni',{datum:d,pozn:vsem?'vsem':null});await refresh();toast('Doplnění zaznamenáno')}
-async function deleteFiles(cid){const c=getCase(cid),live=c.files.filter(f=>!f.deleted);if(!live.length)return;
+async function deleteFiles(cid){const c=getCase(cid),live=c.files.filter(f=>!f.deleted&&f.kind!=='Rozhodnutí');if(!live.length)return;
   await q(sb.storage.from('podklady').remove(live.map(f=>f.path)));
-  await q(sb.from('soubory').update({deleted_at:now()}).eq('pripad_id',cid).is('deleted_at',null));
+  await q(sb.from('soubory').update({deleted_at:now()}).in('id',live.map(f=>f.id)));
   await addLog(cid,'Podklady smazány',`${live.length} souborů (osobní údaje se po ukončení neuchovávají)`)}
 function closeCase(cid){modal(`<h2>Uzavřít případ</h2><p>Uzavřením se smažou nahrané podklady. Auditní záznam zůstane.</p>${dlgBtns('Uzavřít případ',`closeOk('${cid}')`)}`)}
 async function closeOk(cid){await prechodA(cid,'uzavrit');await deleteFiles(cid);closeModal();open=null;await refresh();toast('Případ uzavřen')}
@@ -54,3 +54,18 @@ function stopCase(cid){modal(`<h2>Zastavit případ</h2><p>Zastavením se smažo
   <label class="f"><span>Důvod zastavení</span><textarea id="d_duv"></textarea></label>${dlgBtns('Zastavit případ',`stopOk('${cid}')`)}`)}
 async function stopOk(cid){const t=$('#d_duv').value.trim();if(!t)return toast('Uveďte důvod zastavení.');
   await prechodA(cid,'zastavit',{pozn:t});await deleteFiles(cid);closeModal();open=null;await refresh();toast('Případ zastaven')}
+
+/* rozhodnutí */
+function rozhDlg(cid){const c=getCase(cid),f=c.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);
+  modal(`<h2>${c.rozhDatum?'Upravit rozhodnutí':'Zaznamenat rozhodnutí'}</h2>
+  <div class="grid2"><label class="f"><span>Datum vydání rozhodnutí</span><input id="r_dat" type="date" value="${c.rozhDatum||today()}"></label>
+  <label class="f"><span>Číslo jednací <em>(nepovinné)</em></span><input id="r_cj" type="text" value="${esc(c.rozhCj||'')}"></label></div>
+  <label class="f"><span>Rozhodnutí (PDF)${f?` <em>– nahráno: ${esc(f.name)}; nový soubor ho nahradí</em>`:''}</span><input id="r_file" type="file" accept=".pdf,application/pdf"></label>
+  <p class="small muted" style="margin-top:-4px">Rozhodnutí uvidí všechny úseky případu. Po uzavření případu se na rozdíl od podkladů nesmaže, aby bylo k dispozici v navazujících řízeních.</p>
+  ${dlgBtns(c.rozhDatum?'Uložit':'Zaznamenat rozhodnutí',`rozhOk('${cid}')`)}`)}
+async function rozhOk(cid){const c=getCase(cid),d=$('#r_dat').value,cj=$('#r_cj').value.trim(),fl=[...$('#r_file').files],old=c.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);
+  if(!d)return toast('Vyplňte datum vydání rozhodnutí.');if(!fl.length&&!old)return toast('Nahrajte rozhodnutí.');
+  closeModal();
+  if(fl.length){await uploadFiles(cid,fl.slice(0,1),'Rozhodnutí');
+    if(old){await q(sb.storage.from('podklady').remove([old.path]));await q(sb.from('soubory').update({deleted_at:now()}).eq('id',old.id))}}
+  await prechodA(cid,'rozhodnuti',{datum:d,pozn:cj});await refresh();toast('Rozhodnutí zaznamenáno')}

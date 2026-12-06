@@ -40,8 +40,8 @@ async function saveDates(cid){const c=getCase(cid),p=$('#ed_pod').value,l=$('#ed
   await addLog(cid,'Upraveno datum podání',`podáno ${fd(p)}${l?', lhůta pro vyjádření '+fd(l):''}${c.podano!==p?' (dříve '+fd(c.podano)+')':''}`);
   closeModal();await refresh();toast('Datum podání uloženo')}
 
-async function uploadFiles(cid,list){list=[...list];if(!list.length)return;
-  const c=getCase(cid);const kind=c.state==='v_priprave'?'Podání':'Doplnění';toast('Nahrávám '+list.length+' soubor(ů)…');
+async function uploadFiles(cid,list,kindOver){list=[...list];if(!list.length)return;
+  const c=getCase(cid);const kind=kindOver||(c.state==='v_priprave'?'Podání':'Doplnění');toast('Nahrávám '+list.length+' soubor(ů)…');
   for(const f of list){const id=crypto.randomUUID();const path=`${cid}/${id}-${safeName(f.name)}`;
     await q(sb.storage.from('podklady').upload(path,f,{contentType:f.type||'application/octet-stream'}));
     await q(sb.from('soubory').insert({id,pripad_id:cid,name:f.name,size:f.size,type:f.type,kind,path,by:me}))}

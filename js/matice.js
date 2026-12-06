@@ -6,7 +6,7 @@ function priIcon(c){const p=c.priorita||0,m=canMgr(c)&&isOpenC(c);if(!p&&!m)retu
 const STAR='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
 /* Integrované orgány – Modální okna, hlavní obrazovka: matice, symboly, lhůty, filtry, řazení */
 /* ---------- modal ---------- */
-function modal(h){$('#modal').innerHTML=`<div class="bg" onclick="if(event.target===this)closeModal()"><div class="box">${h}</div></div>`;const f=$('#modal input,#modal textarea');if(f)f.focus()}
+function modal(h,cls=''){$('#modal').innerHTML=`<div class="bg" onclick="if(event.target===this)closeModal()"><div class="box ${cls}">${h}</div></div>`;const f=$('#modal input,#modal textarea');if(f)f.focus()}
 function closeModal(){$('#modal').innerHTML=''}
 
 /* ---------- vykreslení ---------- */
