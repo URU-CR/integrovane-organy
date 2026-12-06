@@ -146,8 +146,9 @@ function matrixHtml(){
 function vList(){ui.tab=ui.tab||'open';
   return `<div class="legend">${LEGEND.map(([h,ks])=>`<div class="lg"><h3>${h}</h3>${ks.map(k=>`<div>${sym(k)}${SYM[k]}</div>`).join('')}</div>`).join('')}
     <span class="sp"></span>${has('urednik')?`<button class="btn pri" onclick="newCase()">Založit případ</button>`:''}</div>
-  <div class="fbar"><input type="search" class="fq" placeholder="Hledat název, spisovou značku, ID…" aria-label="Hledat případy" value="${esc(FL.q)}" oninput="onSearch(this.value)">${fBtn()}<button class="btn ${FL.fav?'on':''}" aria-pressed="${FL.fav}" onclick="setF('fav',true,false)" title="Zobrazit jen oblíbené případy"><span class="star${FL.fav?' on':''}" aria-hidden="true">${STAR}</span>&nbsp;Oblíbené${FAV.size?` (${FAV.size})`:''}</button></div>
+  <div class="fbar"><input type="search" class="fq" placeholder="Hledat název, spisovou značku, ID…" aria-label="Hledat případy" value="${esc(FL.q)}" oninput="onSearch(this.value)">${fBtn()}<button class="btn ${FL.fav?'on':''}" aria-pressed="${FL.fav}" onclick="setF('fav',true,false)" title="Zobrazit jen oblíbené případy"><span class="star${FL.fav?' on':''}" aria-hidden="true">${STAR}</span>&nbsp;Oblíbené${FAV.size?` (${FAV.size})`:''}</button>${canDash()?`<span class="sp"></span><button class="btn ${ui.dash?'on':''}" aria-pressed="${!!ui.dash}" onclick="ui.dash=!ui.dash;render.force=true;render()" title="Kolik má kdo rozpracováno a jak rychle vyřizuje – pomůcka pro přidělování">Vytíženost zpracovatelů</button>`:''}</div>
   ${ui.fo?fPanel(matrixCols()):''}
+  ${ui.dash&&canDash()?dashHtml():''}
   <div id="mxw">${matrixHtml()}</div>`}
 
 const chybiCodes=c=>['posouzeni_podkladu','podklady_posouzeny'].includes(c.state)?c.useky.filter(u=>u.state==='chybi').map(u=>u.code):[];
