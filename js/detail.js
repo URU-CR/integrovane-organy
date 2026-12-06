@@ -101,9 +101,9 @@ function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
   const fo=ui.files[c.id]??(c.state==='v_priprave'||c.useky.some(u=>actFor(c,u)&&u.state==='kontrola')||c.files.some(f=>f.by!==me&&!f.deleted&&f.at>newSince(c)));
   return `${facts(c)}
     ${popisBlock(c)}
+    ${filesPanel(c,isOwner&&isOpenC(c),fo)}
     ${c.state==='v_priprave'&&!shownU(c).length?'':ugrid(c)}
     ${othersStrip(c)}
-    ${filesPanel(c,isOwner&&isOpenC(c),fo)}
     ${nt||acts?`<div class="todo${canMgr(c)&&chybiCodes(c).length?' warn':''}">${nt?`<p class="next">${esc(nt)}</p>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div>`:''}
     ${doActions(c)}
     ${c.useky.filter(u=>actFor(c,u)&&(u.state==='pise'||u.state==='vraceno')).map(u=>work(c,u)).join('')}

@@ -243,3 +243,4 @@ table.ut td{padding:7px 9px;vertical-align:middle}table.ut td.r{text-align:right
 .facts code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);padding:1px 6px;user-select:all}
 .facts .tools{display:inline-flex;gap:2px;margin-left:4px}.facts .sv{display:flex;flex-direction:column;gap:0;width:100%}.facts .sv .tools{margin-left:-3px}
 .facts .souv{padding:2px 0}.cpy.x{font-size:16px;line-height:1;padding:0 4px}
+.ugr{margin-top:12px}
