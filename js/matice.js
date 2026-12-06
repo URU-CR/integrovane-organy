@@ -16,11 +16,11 @@ const isOpenC=c=>!['uzavreno','zastaveno'].includes(c.state);
 function roleLabel(){const n=(ME().name||'').split(',')[0].split(/\s+/).filter(w=>w&&w!=='et'&&!/\.$/.test(w));return n.join(' ')||ME().name}
 function tabCases(t){const all=visibleCases();
   if(t==='done')return all.filter(c=>!isOpenC(c));
-  if(t==='mine')return all.filter(isOpenC).filter(c=>onMove(c));
+  if(t==='mine')return all.filter(c=>(isOpenC(c)&&onMove(c))||keptC(c));
   // ve výchozí záložce lze filtrem stavu nebo hledáním dohledat i uzavřené a zastavené
   const fin=FL.st.some(k=>k==='uzavreno'||k==='zastaveno');
-  return all.filter(c=>isOpenC(c)||(fin&&FL.st.includes(c.state))||(!fin&&FL.q&&FL.q.trim().length>=2))}
-function renderNow(){const cnt=t=>t==='open'?visibleCases().filter(isOpenC).length:tabCases(t).length,isList=view.name==='cases';
+  return all.filter(c=>isOpenC(c)||keptC(c)||(fin&&FL.st.includes(c.state))||(!fin&&FL.q&&FL.q.trim().length>=2))}
+function renderNow(){const cnt=t=>t==='open'?visibleCases().filter(c=>isOpenC(c)||keptC(c)).length:tabCases(t).length,isList=view.name==='cases';
   const tb=(t,l,n)=>`<button class="tab ${isList&&ui.tab===t?'on':''}" onclick="setTab('${t}')">${l}${n!=null?' '+n:''}</button>`;
   $('#app').innerHTML=`<header class="top"><div class="in">
     <button class="brand" onclick="setTab('open')">Integrované orgány</button>

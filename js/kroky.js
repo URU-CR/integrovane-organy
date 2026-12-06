@@ -61,11 +61,11 @@ function rozhDlg(cid){const c=getCase(cid),f=c.files.find(x=>x.kind==='Rozhodnut
   <div class="grid2"><label class="f"><span>Datum vydání rozhodnutí</span><input id="r_dat" type="date" max="${today()}" value="${c.rozhDatum||today()}"></label>
   <label class="f"><span>Číslo jednací <em>(nepovinné)</em></span><input id="r_cj" type="text" value="${esc(c.rozhCj||'')}"></label></div>
   <label class="f"><span>Rozhodnutí (PDF)${f?` <em>– nahráno: ${esc(f.name)}; nový soubor ho nahradí</em>`:''}</span><input id="r_file" type="file" accept=".pdf,application/pdf"></label>
-  <p class="small muted" style="margin-top:-4px">Rozhodnutí uvidí všechny úseky případu. Po uzavření případu se na rozdíl od podkladů nesmaže, aby bylo k dispozici v navazujících řízeních.</p>
-  ${dlgBtns(c.rozhDatum?'Uložit':'Zaznamenat rozhodnutí',`rozhOk('${cid}')`)}`)}
+  <p class="small muted" style="margin-top:-4px">${c.state==='uzavreno'?'':'Zaznamenáním se případ uzavře a smažou se nahrané podklady. '}Rozhodnutí se nesmaže: uvidí ho úseky případu a bude k dispozici v navazujících řízeních. Úsekům zůstane případ v přehledu, dokud si ho po kontrole rozhodnutí neodloží.</p>
+  ${dlgBtns(c.rozhDatum?'Uložit':'Zaznamenat a uzavřít',`rozhOk('${cid}')`)}`)}
 async function rozhOk(cid){const c=getCase(cid),d=$('#r_dat').value,cj=$('#r_cj').value.trim(),fl=[...$('#r_file').files],old=c.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);
   if(!d)return toast('Vyplňte datum vydání rozhodnutí.');if(!fl.length&&!old)return toast('Nahrajte rozhodnutí.');
   closeModal();
   if(fl.length){await uploadFiles(cid,fl.slice(0,1),'Rozhodnutí');
     if(old){await q(sb.storage.from('podklady').remove([old.path]));await q(sb.from('soubory').update({deleted_at:now()}).eq('id',old.id))}}
-  await prechodA(cid,'rozhodnuti',{datum:d,pozn:cj});await refresh();toast('Rozhodnutí zaznamenáno')}
+  const first=c.state!=='uzavreno';await prechodA(cid,'rozhodnuti',{datum:d,pozn:cj});if(first)await deleteFiles(cid);await refresh();toast(first?'Rozhodnutí zaznamenáno, případ uzavřen':'Rozhodnutí upraveno')}

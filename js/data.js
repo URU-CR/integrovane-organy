@@ -7,12 +7,12 @@ const localDraft={};               // rozepsaný text má přednost před tím, 
 function err(e){console.error(e);const m=e&&(e.message||e.error_description)||String(e);toast('Chyba: '+m,10000);throw e}
 async function q(p){const r=await p;if(r.error)err(r.error);return r.data}
 async function reload(){
-  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc,ut,tx,fv,vz]=await Promise.all([
+  const [ucty,useky,nast,pr,pu,ve,vr,vy,so,lg,pc,ut,tx,fv,vz,od]=await Promise.all([
     q(sb.from('ucty').select('*').order('name')),q(sb.from('useky').select('*').order('poradi').order('code')),
     q(sb.from('nastaveni').select('*').maybeSingle()),q(sb.from('pripady').select('*').order('created_at',{ascending:false})),
     q(sb.from('pripad_useky').select('*')),q(sb.from('verze').select('*').order('no')),q(sb.from('vraceni').select('*').order('at')),
-    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id')),q(sb.from('precteno').select('*')),q(sb.from('utvary').select('*').order('poradi')),q(sb.from('texty').select('*').order('poradi')),q(sb.from('oblibene').select('pripad_id')),q(sb.from('pripad_vazby').select('pripad_id,souvisi_id'))]);
-  FAV=new Set(fv.map(x=>x.pripad_id));
+    q(sb.from('vyzvy').select('*').order('datum')),q(sb.from('soubory').select('*').order('at')),q(sb.from('log').select('*').order('id')),q(sb.from('precteno').select('*')),q(sb.from('utvary').select('*').order('poradi')),q(sb.from('texty').select('*').order('poradi')),q(sb.from('oblibene').select('pripad_id')),q(sb.from('pripad_vazby').select('pripad_id,souvisi_id')),q(sb.from('odlozene').select('pripad_id'))]);
+  FAV=new Set(fv.map(x=>x.pripad_id));ODL=new Set((od||[]).map(x=>x.pripad_id));
   const meRow=ucty.find(u=>u.auth_id===session.user.id);me=meRow&&meRow.active?meRow.id:null;
   const ord=Object.fromEntries(useky.map((u,i)=>[u.code,i]));
   SEEN=Object.fromEntries(pc.map(x=>[x.pripad_id,x.seen_at]));
@@ -45,7 +45,13 @@ document.addEventListener('pointercancel',()=>{ptrDown=false;setTimeout(flushRen
 document.addEventListener('focusout',()=>setTimeout(flushRender,0));
 async function refresh(){await reload();render.force=true;render()}
 let rtT;
-let FAV=new Set();
+let FAV=new Set(),ODL=new Set();
+/* DO si ukončené případy (rozhodnuté, zastavené) odkládá sám – do té doby je má mezi otevřenými */
+const keptC=c=>!isOpenC(c)&&!canMgr(c)&&!ODL.has(c.id);
+async function toggleOdl(cid){const on=ODL.has(cid);if(on)ODL.delete(cid);else ODL.add(cid);if(!on&&open===cid)open=null;render.force=true;render();
+  const {error}=on?await sb.from('odlozene').delete().eq('ucet',me).eq('pripad_id',cid):await sb.from('odlozene').insert({ucet:me,pripad_id:cid});
+  if(error){if(on)ODL.add(cid);else ODL.delete(cid);toast('Nepodařilo se uložit: '+error.message,10000);render.force=true;render();return}
+  toast(on?'Případ vrácen mezi otevřené':'Případ odložen – najdete ho v záložce Uzavřené a zastavené')}
 async function toggleFav(cid){const on=FAV.has(cid);if(on)FAV.delete(cid);else FAV.add(cid);render.force=true;render();
   const {error}=on?await sb.from('oblibene').delete().eq('ucet',me).eq('pripad_id',cid):await sb.from('oblibene').insert({ucet:me,pripad_id:cid});
   if(error){if(on)FAV.add(cid);else FAV.delete(cid);toast('Oblíbené se nepodařilo uložit: '+error.message,10000);render.force=true;render()}}
@@ -65,13 +71,13 @@ let SEEN={};const prevSeen={};
 /* soubor je „nový“, jen pokud přibyl od poslední návštěvy; kdo případ ještě neotevřel, má za nové jen to, co přibylo po předání úsekům */
 function newSince(c){if(prevSeen[c.id])return prevSeen[c.id];const h=(c.log||[]).find(l=>/^Předáno/.test(l.action));return h?h.at:'9999'}
 const UPLOAD=/^(Nahrány podklady|Podklady doplněny|Rozhodnutí zaznamenáno)/;
-const INFO=/^(Popis záměru)/;
+const INFO=/^(Popis záměru|Rozhodnutí|Případ zastaven)/;
 function relevant(c,l){if(l.by===me)return false;if(canMgr(c))return true;
   if(UPLOAD.test(l.action)||INFO.test(l.action)||/^Předáno|^Související řízení/.test(l.action))return true;
   return shownU(c).some(u=>l.action.startsWith(u.code+':')||l.action===`Úsek ${u.code} přidělen`)}
 function unread(c){const t=SEEN[c.id]||'';return (c.log||[]).filter(l=>l.at>t&&relevant(c,l))}
 const plural=n=>n<5?'změny':'změn';
-function pill(c){if(!isOpenC(c))return '';const n=unread(c);if(!n.length)return '';
+function pill(c){if(!isOpenC(c)&&!keptC(c))return '';const n=unread(c);if(!n.length)return '';
   const files=n.some(l=>UPLOAD.test(l.action));
   const t=files?'nové podklady':n.length===1?n[0].action:`${n.length} ${plural(n.length)}`;
   return `<span class="pill${files?' f':''}" title="${esc(n.map(l=>l.action).join('\n'))}">${esc(t)}</span>`}

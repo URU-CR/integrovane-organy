@@ -36,6 +36,8 @@ function nextText(c){const isM=canMgr(c);
   for(const u of mine){const p=mine.length>1?u.code+': ':'';
     if(u.state==='nepridelen'&&sees(assigner(c,u)))return p+'Přidělte zpracovatele.';
     if(actFor(c,u)&&(u.state==='kontrola'||u.state==='pise'||u.state==='vraceno'||(u.zmena&&done(u))))return '';}
+  if(!isM&&!isOpenC(c))return c.state==='zastaveno'?`Případ byl zastaven${c.zastavenoDuvod?': '+c.zastavenoDuvod:''}.${ODL.has(c.id)?'':' Až ho nebudete potřebovat, odložte ho.'}`
+    :`Rozhodnutí bylo vydáno ${c.rozhDatum?fd(c.rozhDatum):''}${c.rozhCj?' (č. j. '+c.rozhCj+')':''}.${ODL.has(c.id)?'':' Zkontrolujte ho a pak případ odložte.'}`;
   if(!isM){const u=mine[0];if(u&&u.state==='chybi')return 'Požádali jste o doplnění podkladů. Čeká se na stavebníka.';if(u&&done(u))return 'Vyjádření je odesláno.';if(u&&u.state==='postoupeno')return 'Postoupeno externímu DO.'}
   switch(c.state){
     case 'v_priprave':return 'Nahrajte podklady a předejte případ úsekům.';
@@ -47,8 +49,10 @@ function nextText(c){const isM=canMgr(c);
         :hot?'Podklady jsou úplné a všechny úseky už mají výsledek. Po zaznamenání vyrozumění o zahájení bude případ rovnou posouzen.':'Podklady jsou úplné. Zaznamenejte vyrozumění o zahájení.'}
     case 'ceka_na_doplneni':return 'Řízení je přerušené, čeká se na stavebníka.';
     case 'posuzuje_se':return 'Úseky se vyjadřují věcně.';
-    case 'posouzeno':return c.rozhDatum?'Rozhodnutí je zaznamenáno. Případ můžete uzavřít.':'Všechny úseky mají výsledek. Přeneste výstup do VITY a po vydání zaznamenejte rozhodnutí.'}
+    case 'posouzeno':return c.rozhDatum?'Rozhodnutí je zaznamenáno. Případ můžete uzavřít.':'Všechny úseky mají výsledek. Přeneste výstup do VITY a po vydání nahrajte rozhodnutí – tím se případ uzavře.'}
   return ''}
+function doEnded(c){if(canMgr(c)||isOpenC(c))return '';const f=c.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);
+  return `${f?`<button class="btn" onclick="act(()=>downloadFile('${f.id}'))">Stáhnout rozhodnutí</button>`:''}${ODL.has(c.id)?`<button class="btn" onclick="act(()=>toggleOdl('${c.id}'))">Vrátit mezi otevřené</button>`:`<button class="btn pri" onclick="act(()=>toggleOdl('${c.id}'))">Odložit případ</button>`}`}
 function mgrActions(c){if(!canMgr(c))return '';
   switch(c.state){
     case 'v_priprave':{const sel=c.vsemDO===false;
@@ -60,7 +64,8 @@ function mgrActions(c){if(!canMgr(c))return '';
     case 'ceka_na_doplneni':return `<button class="btn pri" onclick="doplDlg('${c.id}')">Zaznamenat doplnění</button>`;
     case 'posouzeno':return `<button class="btn" onclick="act(()=>downloadDocx('${c.id}'))">Stáhnout DOCX</button>${c.rozhDatum
       ?`<button class="btn" onclick="rozhDlg('${c.id}')">Upravit rozhodnutí</button><button class="btn pri" onclick="closeCase('${c.id}')">Uzavřít případ</button>`
-      :`<button class="btn pri" onclick="rozhDlg('${c.id}')">Zaznamenat rozhodnutí</button>`}`}
+      :`<button class="btn pri" onclick="rozhDlg('${c.id}')">Nahrát rozhodnutí a uzavřít</button>`}`;
+    case 'uzavreno':return c.rozhDatum?`<button class="btn" onclick="rozhDlg('${c.id}')">Upravit rozhodnutí</button>`:''}
   return ''}
 function round1Actions(c,u){const k=c.id+u.code,v=ui.r1[k]||'';
   const opt=(val,s,t)=>`<label class="radio ${v===val?'on':''}"><input type="radio" name="r1_${k}" value="${val}" ${v===val?'checked':''} onchange="ui.r1['${k}']=this.value;render.force=true;render()">${sym(s)}<span>${t}</span></label>`;
@@ -99,7 +104,7 @@ function othersStrip(c){if(canMgr(c))return '';const O=c.useky.filter(u=>!mineU(
     return v&&(done(u)||u.state==='postoupeno')?`<button class="oth on${ui.open[key]?' sel':''}" title="${esc(t)} – kliknutím zobrazíte vyjádření" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${inner}</button>`
       :`<span class="oth" title="${esc(t)}">${inner}</span>`}).join('')}</div>
   ${O.filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span><button class="lb m" onclick="ui.open['${c.id+u.code}']=false;render.force=true;render()">skrýt</button></div>${versionInner(lastV(u),u)}</div>`).join('')}`}
-function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
+function detail(c){const isOwner=canMgr(c),acts=mgrActions(c)+doEnded(c),nt=nextText(c);
   const fo=ui.files[c.id]??(c.state==='v_priprave'||c.useky.some(u=>actFor(c,u)&&u.state==='kontrola')||c.files.some(f=>f.by!==me&&!f.deleted&&f.at>newSince(c)));
   return `${facts(c)}
     ${popisBlock(c)}
