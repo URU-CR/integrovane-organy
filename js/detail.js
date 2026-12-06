@@ -37,7 +37,8 @@ function nextText(c){const isM=canMgr(c);
     if(u.state==='nepridelen'&&sees(assigner(c,u)))return p+'Přidělte zpracovatele.';
     if(actFor(c,u)&&(u.state==='kontrola'||u.state==='pise'||u.state==='vraceno'||(u.zmena&&done(u))))return '';}
   if(!isM&&!isOpenC(c))return c.state==='zastaveno'?`Případ byl zastaven${c.zastavenoDuvod?': '+c.zastavenoDuvod:''}.${ODL.has(c.id)?'':' Až ho nebudete potřebovat, odložte ho.'}`
-    :`Rozhodnutí bylo vydáno ${c.rozhDatum?fd(c.rozhDatum):''}${c.rozhCj?' (č. j. '+c.rozhCj+')':''}.${ODL.has(c.id)?'':' Zkontrolujte ho a pak případ odložte.'}`;
+    :c.rozhDatum?`Rozhodnutí bylo vydáno ${fd(c.rozhDatum)}${c.rozhCj?' (č. j. '+c.rozhCj+')':''}.${ODL.has(c.id)?'':' Zkontrolujte ho a pak případ odložte.'}`
+    :`Případ byl uzavřen bez zaznamenaného rozhodnutí.${ODL.has(c.id)?'':' Až ho nebudete potřebovat, odložte ho.'}`;
   if(!isM){const u=mine[0];if(u&&u.state==='chybi')return 'Požádali jste o doplnění podkladů. Čeká se na stavebníka.';if(u&&done(u))return 'Vyjádření je odesláno.';if(u&&u.state==='postoupeno')return 'Postoupeno externímu DO.'}
   switch(c.state){
     case 'v_priprave':return 'Nahrajte podklady a předejte případ úsekům.';
