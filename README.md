@@ -1,6 +1,6 @@
 # Integrované orgány – koordinované stanovisko
 
-Provizorní aplikace pro zpracování vyjádření integrovaných (dotčených) orgánů ke koordinovanému stanovisku, než bude proces dostupný v AIS VITA.
+Provizorní aplikace pro zpracování příspěvků integrovaných (dotčených) orgánů ke koordinovanému stanovisku, než bude proces dostupný v AIS VITA.
 
 - **Frontend:** statické soubory na GitHub Pages, bez sestavování (čisté HTML, CSS a JavaScript)
 - **Backend:** Supabase projekt `integrovane-organy` (DB, přihlášení, úložiště podkladů, realtime)
@@ -14,7 +14,7 @@ Provizorní aplikace pro zpracování vyjádření integrovaných (dotčených) 
 | `js/zaklad.js` | konstanty a pomocné funkce |
 | `js/data.js` | Supabase, načítání dat, novinky, přihlášení, překreslování |
 | `js/model.js` | uživatelé, role, hierarchie referent / vedoucí |
-| `js/akce.js` | založení, předání, přidělení, odeslání a vrácení vyjádření |
+| `js/akce.js` | založení, předání, přidělení, odeslání a vrácení příspěvků |
 | `js/editor.js` | formátovaný text, podmínky, kartotéka textů |
 | `js/id.js` | čtení ID dokumentace a záměru ze žádosti z Portálu stavebníka |
 | `js/docx.js` | výstup DOCX |
@@ -32,10 +32,10 @@ Skripty se načítají v pořadí uvedeném v `index.html` a sdílejí globáln�
 Před každým commitem spusťte `tools/nova-verze.sh`. Zvýší `BUILD` a parametr `?v=` u všech CSS a JS souborů, takže prohlížeče nenačtou starou verzi z mezipaměti a otevřené aplikace nabídnou „Obnovit“.
 
 ## Proces
-Referent založí případ, nahraje podklady a předá je všem DO → přidělovatel v úseku určí zpracovatele → zpracovatel posoudí podklady (úplné / požaduje doplnění / nejsou dotčeny / postoupit externímu DO) → referent zaznamená výzvu k doplnění nebo vyrozumění → úseky se vyjádří věcně (souhlas / s podmínkami / nesouhlas) → referent stáhne DOCX a případ uzavře (podklady se smažou, auditní záznam zůstává). Stavy přepíná databáze (funkce `prepocet`, `prechod`).
+Referent založí případ, nahraje podklady a předá je všem DO → přidělovatel v úseku určí přispěvatele → přispěvatel posoudí podklady (úplné / požaduje doplnění / nejsou dotčeny / postoupit externímu DO) → referent zaznamená výzvu k doplnění nebo vyrozumění → úseky pošlou věcný příspěvek (souhlas / s podmínkami / nesouhlas) → referent stáhne DOCX a po vydání nahraje rozhodnutí, čímž se případ uzavře (podklady se smažou, auditní záznam zůstává). Stavy přepíná databáze (funkce `prepocet`, `prechod`).
 
 ## Audit
-Jméno, e-mail, kvalifikaci, čas, číslo verze a otisk SHA-256 každého odeslaného vyjádření doplňuje databáze (trigger `verze_before`), nikoli prohlížeč. Tabulky `verze`, `vraceni` a `log` jsou pro uživatele jen pro čtení a přidávání.
+Jméno, e-mail, kvalifikaci, čas, číslo verze a otisk SHA-256 každého odeslaného příspěvku doplňuje databáze (trigger `verze_before`), nikoli prohlížeč. Tabulky `verze`, `vraceni` a `log` jsou pro uživatele jen pro čtení a přidávání.
 
 ## Přístup
 Přihlásit se může jen e-mail založený správcem v tabulce `ucty` (Nastavení → Uživatelé). Referent vidí své případy, vedoucí i případy lidí ze svého útvaru a útvarů pod ním (funkce `pod_mnou`).
