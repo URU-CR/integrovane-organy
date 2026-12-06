@@ -28,7 +28,7 @@ function renderNow(){const cnt=t=>t==='open'?visibleCases().filter(c=>isOpenC(c)
     <span class="sp"></span>
     ${kartUseky().length?`<button class="tab lite ${view.name==='kart'?'on':''}" onclick="go('kart')">Kartotéka</button>`:''}
     ${has('admin')?`<button class="tab lite ${view.name==='settings'?'on':''}" onclick="go('settings')">Nastavení</button>`:''}
-    <span class="who">${esc(roleLabel())}</span><button class="tab lite" onclick="logout()">Odhlásit</button></div></header>
+    ${bellHtml()}<span class="who">${esc(roleLabel())}</span><button class="tab lite" onclick="logout()">Odhlásit</button></div></header>
   <main>${view.name==='settings'?vSettings():view.name==='kart'?vKart():view.name==='audit'?vAudit():vList()}</main>`}
 function setTab(t){ui.tab=t;open=null;view={name:'cases'};render.force=true;render();scrollTo(0,0)}
 

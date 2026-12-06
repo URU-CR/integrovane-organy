@@ -20,3 +20,6 @@ setInterval(checkUpdate,120000);document.addEventListener('visibilitychange',()=
   document.addEventListener('mousedown',hide,true);document.addEventListener('scroll',hide,true);
 })();
 boot();
+/* panel upozornění se zavře kliknutím mimo nebo klávesou Esc */
+document.addEventListener('click',e=>{if(ui.bell&&!e.target.closest('.bellw')){ui.bell=false;render.force=true;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.bell){ui.bell=false;render.force=true;render()}});
