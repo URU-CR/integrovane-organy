@@ -56,14 +56,17 @@ function symOf(c,u){if(c.state==='v_priprave')return null;
 
 /* lhůty */
 function lhutaOf(c){
-  if(['v_priprave','posouzeni_podkladu','podklady_posouzeny'].includes(c.state)){const n=S.settings.lhutaVyrozumeni;return {k:'vyrozumění',d:n&&c.podano?addDays(c.podano,n):null}}
+  if(['v_priprave','posouzeni_podkladu','podklady_posouzeny'].includes(c.state)){const n=S.settings.lhutaVyrozumeni;return {k:'vyrozumění',d:n&&c.podano?addDays(c.podano,n):null,from:c.podano}}
   if(c.state==='ceka_na_doplneni'){const v=c.vyzvy[c.vyzvy.length-1];return {k:'přerušeno',od:v?v.datum:null}}
-  if(['posuzuje_se','posouzeno'].includes(c.state))return {k:'vyjádření',d:canMgr(c)?c.lhuta:(c.lhutaPrispevky||c.lhuta)};
+  if(['posuzuje_se','posouzeno'].includes(c.state)){const own=canMgr(c)||!c.lhutaPrispevky;return {k:'vyjádření',d:own?c.lhuta:c.lhutaPrispevky,from:own?c.podano:(c.sentAt||c.podano)}}
   return {k:c.state==='uzavreno'?'uzavřeno':'zastaveno',d:c.closedAt?c.closedAt.slice(0,10):null,done:1}}
 function lhutaCell(c){const l=lhutaOf(c);
   if(l.od)return `<small>${l.k}</small><b>od ${fds(l.od)}</b>`;
   if(!l.d)return `<small>${l.k}</small><b>–</b>`;
-  const late=!l.done&&daysLeft(l.d)<0;return `<small>${l.k}</small><b class="${late?'late':''}">${fds(l.d)}</b>`}
+  if(l.done)return `<small>${l.k}</small><b>${fds(l.d)}</b>`;
+  const n=daysLeft(l.d),tot=l.from?Math.max(1,daysLeft(l.d)-daysLeft(l.from)):0,pct=tot?Math.min(100,Math.max(0,Math.round((tot-n)/tot*100))):null;
+  const cls=n<0?'late':n<=3?'near':'',txt=n<0?`po lhůtě ${-n} d`:n===0?'dnes':`zbývá ${n} d`;
+  return `<small>${l.k}</small><span class="lhr"><b class="${n<0?'late':''}">${fds(l.d)}</b><em class="${cls}">${txt}</em></span>${pct!=null?`<span class="lhb ${cls}" title="Uplynulo ${pct} % lhůty"><i style="width:${n<0?100:pct}%"></i></span>`:''}`}
 
 /* kdo je na tahu */
 function onMove(c,id=me){if(!isOpenC(c))return false;
