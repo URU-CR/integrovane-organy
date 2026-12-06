@@ -114,8 +114,8 @@ td{padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .star{display:inline-flex;flex:none;cursor:pointer;padding:2px;margin-left:-4px}
 .star svg{fill:none;stroke:var(--button-border);stroke-width:1.6;stroke-linejoin:round}
 .star:hover svg{stroke:#D9A400}.star.on svg{fill:#F5B800;stroke:#D9A400}
-.pri{display:inline-flex;flex:none;width:19px;height:20px;align-items:center;justify-content:center;cursor:pointer;color:#e0881a}
-.pri.ro{cursor:default}.pri.p0{color:var(--line)}span.pri.p0[role=button]:hover{color:var(--text-soft)}.pri.p1{color:#e60012}.pri.p3{color:#3aa355}
+.prio{display:inline-flex;flex:none;width:19px;height:20px;align-items:center;justify-content:center;cursor:pointer;color:#e0881a}
+.prio.ro{cursor:default}.prio.p0{color:var(--line)}span.prio.p0[role=button]:hover{color:var(--text-soft)}.prio.p1{color:#e60012}.prio.p3{color:#3aa355}
 .mr .tw{display:flex;align-items:center;gap:4px;min-width:0}.mr .tw .cpy{flex:none}
 .others{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin-top:10px}.others .tl{margin-right:8px}
 .oth{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid transparent;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--text-muted)}
