@@ -1,4 +1,4 @@
-/* Integrované orgány – Akce nad případy (založení, předání, přidělení, vyjádření, vrácení) */
+/* Integrované orgány – Akce nad případy (založení, předání, přidělení, příspěvky, vrácení) */
 /* ---------- akce ---------- */
 let view={name:'cases'},open=null; const ui={open:{},hist:{},files:{},co:{},ex:{},r1:{},r1t:{},za:{},vz:{},vzKomu:{},vzTxt:{},tab:'open'};
 function go(name,id){if(name==='case'){view={name:'cases'};ui.tab='open';open=id}else view={name,id};render.force=true;render();scrollTo(0,0)}
@@ -37,7 +37,7 @@ function editDates(cid){const c=getCase(cid);modal(`<h2>Upravit datum podání</
 async function saveDates(cid){const c=getCase(cid),p=$('#ed_pod').value,l=$('#ed_lh').value;if(!p)return toast('Vyplňte datum podání.');
   if(p===c.podano&&l===(c.lhuta||''))return closeModal();
   await q(sb.from('pripady').update({podano:p,lhuta:l||null}).eq('id',cid));
-  await addLog(cid,'Upraveno datum podání',`podáno ${fd(p)}${l?', lhůta pro vyjádření '+fd(l):''}${c.podano!==p?' (dříve '+fd(c.podano)+')':''}`);
+  await addLog(cid,'Upraveno datum podání',`podáno ${fd(p)}${l?', lhůta pro koordinované stanovisko '+fd(l):''}${c.podano!==p?' (dříve '+fd(c.podano)+')':''}`);
   closeModal();await refresh();toast('Datum podání uloženo')}
 
 async function uploadFiles(cid,list,kindOver){list=[...list];if(!list.length)return;
@@ -68,7 +68,7 @@ async function sendCase(cid){const c=getCase(cid);
   if(!codes.length)return toast('Vyberte alespoň jeden úsek.');
   const parts=[];
   await Promise.all(codes.map(code=>{const lead=usekLead(code);let assignee=null;
-    {const k=candidates(code);if(k.length===1&&(!lead||lead===k[0].id))assignee=k[0].id}   // jediný zpracovatel úseku → přidělit rovnou
+    {const k=candidates(code);if(k.length===1&&(!lead||lead===k[0].id))assignee=k[0].id}   // jediný přispěvatel úseku → přidělit rovnou
     parts.push(code+(assignee?' → '+user(assignee).name:lead?' → přidělí '+user(lead).name:' (přidělí řídící případu)'));
     return q(sb.from('pripad_useky').update({lead,assignee,stav:assignee?'kontrola':'nepridelen'}).eq('pripad_id',cid).eq('code',code))}));
   await q(sb.from('pripady').update({stav:'posouzeni_podkladu',sent_at:today(),lhuta_prispevky:addDays(today(),S.settings.lhutaPrispevatel)}).eq('id',cid));
@@ -101,17 +101,17 @@ function submitU(cid,code){const c=getCase(cid),u=getU(c,code),d=u.draft,m=ME();
   const parts=dot?[d.oduvodneni,d.upozorneni,d.negativni,...(podm?(d.podminky||[]).flatMap(p=>[p.text,p.oduv]):[])]:[];
   if(parts.some(hasHoles))return toast('Doplňte žlutě vyznačená místa ([…]).');
   if(d.zajmy!=='Nejsou dotčeny'&&!zmoc(u).trim())return toast('Uveďte zmocnění (právní předpis).');
-  if(dot&&!htmlText(d.oduvodneni))return toast('Doplňte odůvodnění vyjádření (odůvodnění podmínek ho nenahrazuje).');
+  if(dot&&!htmlText(d.oduvodneni))return toast('Doplňte odůvodnění příspěvku (odůvodnění podmínek ho nenahrazuje).');
   if(!m.kval)return modal(`<h2>Chybí kvalifikace</h2><p>U vašeho účtu není vyplněna odborná kvalifikace. Požádejte správce o doplnění.</p><div class="row"><span class="sp"></span><button class="btn pri" onclick="closeModal()">Rozumím</button></div>`);
-  modal(`<h2>Odeslat vyjádření – ${esc(usekName(code))}</h2>
+  modal(`<h2>Odeslat příspěvek – ${esc(usekName(code))}</h2>
   <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>submitOk('${cid}','${code}'))">Potvrdit a odeslat</button></div>`)}
 async function submitOk(cid,code){const u=getU(getCase(cid),code);clearTimeout(saveT[code]);await saveDraft(cid,code);
   const d=cleanDraft(u.draft),dot=d.zajmy!=='Nejsou dotčeny',podm=d.zajmy==='Dotčeny – souhlas s podmínkami',content={zajmy:d.zajmy,zmocneni:dot?zmoc(u).trim():'',podminky:podm?d.podminky.filter(p=>htmlText(p.text)):[],oduvodneni:dot?d.oduvodneni||'':'',upozorneni:dot&&htmlText(d.upozorneni)?d.upozorneni:'',negativni:dot&&htmlText(d.negativni)?d.negativni:''};
   await q(sb.from('verze').insert({pripad_id:cid,code,content}));   // jméno, kvalifikaci, čas, číslo verze a otisk doplní databáze
-  delete localDraft[cid+code];closeModal();await refresh();toast('Vyjádření odesláno')}
+  delete localDraft[cid+code];closeModal();await refresh();toast('Příspěvek odeslán')}
 async function potvrditZmenu(cid,code,upravit){await q(sb.rpc('potvrdit_zmenu',{p:cid,c:code,upravit}));await refresh();
-  toast(upravit?'Vyjádření je znovu v úpravách':'Vyjádření ponecháno beze změny')}
+  toast(upravit?'Příspěvek je znovu v úpravách':'Příspěvek ponechán beze změny')}
 function returnU(cid,code){modal(`<h2>Vrátit k dopracování – ${esc(usekName(code))}</h2>
   <textarea id="m_ret" placeholder="Důvod"></textarea>
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>returnOk('${cid}','${code}'))">Vrátit</button></div>`)}

@@ -8,7 +8,7 @@ const KEY='io-app-v1', SKEY='io-app-session';
 const ROLE={urednik:'Referent',koordinator:'Koordinátor',prispevatel:'Přispěvatel',admin:'Správce'};
 const CASE_ST={v_priprave:'V přípravě',posouzeni_podkladu:'Posouzení podkladů',podklady_posouzeny:'Podklady posouzeny',ceka_na_doplneni:'Čeká na doplnění',posuzuje_se:'Posuzuje se',posouzeno:'Posouzeno',rozhodnuto:'Rozhodnuto',uzavreno:'Uzavřeno',zastaveno:'Zastaveno'};
 const ST_CLS={v_priprave:'s-out',posouzeni_podkladu:'s-tint',podklady_posouzeny:'s-dark',ceka_na_doplneni:'s-dsh',posuzuje_se:'s-tint',posouzeno:'s-dark',rozhodnuto:'s-out',uzavreno:'s-out',zastaveno:'s-out'};
-const U_ST={nepridelen:'Nepřiděleno',kontrola:'Posuzuje podklady',chybi:'Požaduje doplnění',pise:'Zpracovává se',odeslano:'Vyjádření odesláno',vraceno:'Vráceno k dopracování',prijato:'Vyjádření odesláno',postoupeno:'Postoupeno externímu DO'};
+const U_ST={nepridelen:'Nepřiděleno',kontrola:'Posuzuje podklady',chybi:'Požaduje doplnění',pise:'Zpracovává se',odeslano:'Příspěvek odeslán',vraceno:'Vráceno k dopracování',prijato:'Příspěvek odeslán',postoupeno:'Postoupeno externímu DO'};
 const U_TONE={nepridelen:'',kontrola:'b-blue',chybi:'b-warn',pise:'b-blue',odeslano:'b-ok',vraceno:'b-bad',prijato:'b-ok',postoupeno:''};
 const ZAJMY=['Nejsou dotčeny','Dotčeny – souhlas','Dotčeny – souhlas s podmínkami','Dotčeny – nesouhlas'];
 

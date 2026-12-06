@@ -59,7 +59,7 @@ function lhutaOf(c){
   if(['v_priprave','posouzeni_podkladu','podklady_posouzeny'].includes(c.state)){const n=S.settings.lhutaVyrozumeni;const z=c.behOd||c.podano;return {k:'vyrozumění',d:n&&z?addDays(z,n):null,from:z}}
   if(c.state==='ceka_na_doplneni')return {k:'přerušeno',stop:1}
   if(c.state==='posouzeno'&&c.rozhDatum)return {k:'neběží',d:null};
-  if(['posuzuje_se','posouzeno'].includes(c.state)){const own=canMgr(c)||!c.lhutaPrispevky;return {k:own?'stanovisko':'vyjádření úseku',d:own?c.lhuta:c.lhutaPrispevky,from:own?(c.behOd||c.podano):(c.behOd&&c.sentAt&&c.behOd>c.sentAt?c.behOd:(c.sentAt||c.podano))}}
+  if(['posuzuje_se','posouzeno'].includes(c.state)){const own=canMgr(c)||!c.lhutaPrispevky;return {k:own?'stanovisko':'příspěvek úseku',d:own?c.lhuta:c.lhutaPrispevky,from:own?(c.behOd||c.podano):(c.behOd&&c.sentAt&&c.behOd>c.sentAt?c.behOd:(c.sentAt||c.podano))}}
   return {k:c.state==='uzavreno'?'uzavřeno':'zastaveno',d:c.closedAt?c.closedAt.slice(0,10):null,done:1}}
 function lhutaCell(c){const l=lhutaOf(c);
   if(l.stop)return `<small>${l.k}</small><b title="Řízení je přerušeno od zahájení. Lhůty začnou běžet dnem doplnění.">lhůty neběží</b>`;
@@ -117,7 +117,7 @@ function fPanel(cols){const ch=(k,v,t,multi,extra='')=>{const on=multi?FL[k].inc
     ${g('Běžící lhůta',Object.entries(LH).map(([k,t])=>ch('lh',k,t,false)).join(''))}
     ${g('Úsek bez výsledku',cols.map(k=>ch('bez',k,k,true)).join(''))}
     ${g('Výsledek úseku',Object.entries(VYS).map(([k,t])=>ch('vys',k,t,true,sym(k)+' ')).join(''))}
-    ${isVed()?`<div class="fg"><h3>Referent nebo zpracovatel</h3><select onchange="FL.who=this.value;saveF();render.force=true;render()"><option value="">všichni</option>${whoList().map(u=>`<option value="${u.id}" ${FL.who===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>`:''}
+    ${isVed()?`<div class="fg"><h3>Referent nebo přispěvatel</h3><select onchange="FL.who=this.value;saveF();render.force=true;render()"><option value="">všichni</option>${whoList().map(u=>`<option value="${u.id}" ${FL.who===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>`:''}
     ${g('Novinky',ch('nov',true,'jen s novinkami',false))}</div>`}
 function activeChips(){const L=[];const x=(t,fn)=>L.push(`<button class="chip sm on" onclick="${fn}" aria-label="Zrušit filtr ${esc(t)}">${esc(t)} <span aria-hidden="true">×</span></button>`);
   if(ui.tab!=='done')FL.st.forEach(k=>x(CASE_ST[k],`setF('st','${k}',true)`));
@@ -146,7 +146,7 @@ function matrixHtml(){
 function vList(){ui.tab=ui.tab||'open';
   return `<div class="legend">${LEGEND.map(([h,ks])=>`<div class="lg"><h3>${h}</h3>${ks.map(k=>`<div>${sym(k)}${SYM[k]}</div>`).join('')}</div>`).join('')}
     <span class="sp"></span>${has('urednik')?`<button class="btn pri" onclick="newCase()">Založit případ</button>`:''}</div>
-  <div class="fbar"><input type="search" class="fq" placeholder="Hledat název, spisovou značku, ID…" aria-label="Hledat případy" value="${esc(FL.q)}" oninput="onSearch(this.value)">${fBtn()}<button class="btn ${FL.fav?'on':''}" aria-pressed="${FL.fav}" onclick="setF('fav',true,false)" title="Zobrazit jen oblíbené případy"><span class="star${FL.fav?' on':''}" aria-hidden="true">${STAR}</span>&nbsp;Oblíbené${FAV.size?` (${FAV.size})`:''}</button>${canDash()?`<span class="sp"></span><button class="btn ${ui.dash?'on':''}" aria-pressed="${!!ui.dash}" onclick="ui.dash=!ui.dash;render.force=true;render()" title="Kolik má kdo rozpracováno a jak rychle vyřizuje – pomůcka pro přidělování">Vytíženost zpracovatelů</button>`:''}</div>
+  <div class="fbar"><input type="search" class="fq" placeholder="Hledat název, spisovou značku, ID…" aria-label="Hledat případy" value="${esc(FL.q)}" oninput="onSearch(this.value)">${fBtn()}<button class="btn ${FL.fav?'on':''}" aria-pressed="${FL.fav}" onclick="setF('fav',true,false)" title="Zobrazit jen oblíbené případy"><span class="star${FL.fav?' on':''}" aria-hidden="true">${STAR}</span>&nbsp;Oblíbené${FAV.size?` (${FAV.size})`:''}</button>${canDash()?`<span class="sp"></span><button class="btn ${ui.dash?'on':''}" aria-pressed="${!!ui.dash}" onclick="ui.dash=!ui.dash;render.force=true;render()" title="Kolik má kdo rozpracováno a jak rychle vyřizuje – pomůcka pro přidělování">Vytíženost přispěvatelů</button>`:''}</div>
   ${ui.fo?fPanel(matrixCols()):''}
   ${ui.dash&&canDash()?dashHtml():''}
   <div id="mxw">${matrixHtml()}</div>`}
@@ -160,7 +160,7 @@ function assignInfo(c){if(!isOpenC(c))return '';
       else if(u.assignee)out.push(`přiděleno ${u.assignee===me?'mně':esc(user(u.assignee).name)}`)}
     if(sees(u.assignee)){
       if(u.state==='vraceno')out.push(`<b class="ka">vráceno k dopracování</b>`);
-      else if(u.state==='pise'&&u.draftAt)out.push(`<b class="ka">vyjádření rozpracováno, neodesláno</b>`);
+      else if(u.state==='pise'&&u.draftAt)out.push(`<b class="ka">příspěvek rozpracován, neodeslán</b>`);
       else if(u.zmena&&done(u))out.push(`<b class="ka">nové podklady k posouzení</b>`)}
     return out.length?` · ${p}${out.join(', ')}`:''}).join('')}
 function row(c,cols){const o=open===c.id,sh=shownU(c);

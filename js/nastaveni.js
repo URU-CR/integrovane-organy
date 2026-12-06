@@ -42,7 +42,7 @@ function vSettings(){
     <button class="btn sm pri" onclick="editUser()">+ Přidat</button></div>
     <div id="ulist">${usersList()}</div></div>
   <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Úseky</h2><button class="btn sm pri" onclick="addUsek()">+ Přidat</button></div>
-    <table><tr><th>Kód</th><th>Název / výchozí zmocnění</th><th>Přiděluje</th><th>Zpracovatelé</th><th></th></tr>${S.useky.map(u=>`<tr><td><b>${u.code}</b></td><td>${esc(u.name)}<input type="text" class="zmset" placeholder="Výchozí zmocnění (právní předpis)" value="${esc(u.zmocneni)}" onchange="act(()=>setZmoc('${u.code}',this.value))"></td>
+    <table><tr><th>Kód</th><th>Název / výchozí zmocnění</th><th>Přiděluje</th><th>Přispěvatelé</th><th></th></tr>${S.useky.map(u=>`<tr><td><b>${u.code}</b></td><td>${esc(u.name)}<input type="text" class="zmset" placeholder="Výchozí zmocnění (právní předpis)" value="${esc(u.zmocneni)}" onchange="act(()=>setZmoc('${u.code}',this.value))"></td>
     <td><select onchange="act(()=>setLead('${u.code}',this.value))"><option value="">– řídící případu –</option>${S.users.filter(x=>x.active&&(x.useky.includes(u.code)||x.id===u.lead)).map(x=>`<option value="${x.id}" ${u.lead===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td><td class="small">${candidates(u.code).map(x=>esc(x.name)).join(', ')||'<span class="badge b-warn">nikdo</span>'}</td>
     <td>${used.has(u.code)?'':`<button class="btn sm bad" onclick="act(()=>delUsek('${u.code}'))">Odebrat</button>`}</td></tr>`).join('')}</table></div>
   <div class="card"><h2>Data</h2><div class="row"><button class="btn" onclick="exportAll()">Export evidence (JSON)</button></div>

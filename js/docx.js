@@ -13,7 +13,7 @@ async function downloadDocx(cid){
   b+=P('I. Výroková část',{b:1,sz:24,before:120});
   c.useky.forEach(u=>{const v=lastV(u);b+=P(`${usekName(u.code)} (${u.code})`,{b:1,before:160});
     if(u.state==='postoupeno'){b+=P('Postoupeno externímu dotčenému orgánu.');return}
-    if(!v){b+=P('[vyjádření dosud nebylo odesláno]');return}
+    if(!v){b+=P('[příspěvek dosud nebyl odeslán]');return}
     const x=v.content;b+=P(`Veřejné zájmy: ${x.zajmy}`);if(x.zmocneni)b+=P(`Zmocnění: ${x.zmocneni}`);
     if(x.podminky.length)b+=P('Podmínky:',{before:60});
     x.podminky.forEach((p,i)=>b+=H(p.text,{lead:`${i+1}. `,ind:360,hang:360,after:80}));

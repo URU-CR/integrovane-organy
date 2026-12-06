@@ -5,9 +5,9 @@ async function saveR1(cid,code){const k=cid+code,v=ui.r1[k],upd=x=>q(sb.from('pr
   else if(v==='dopl'){const t=(ui.r1t[k]||'').trim();if(!t)return toast('Napište, co je potřeba doplnit.');
     await addLog(cid,`${code}: požaduje doplnění podkladů`,t);await upd({podklady:'chybi',chybi:t,stav:'chybi'})}
   else if(v==='nedot'){const m=ME();if(!m.kval)return modal(`<h2>Chybí kvalifikace</h2><p>U vašeho účtu není vyplněna odborná kvalifikace. Požádejte správce o doplnění.</p><div class="row"><span class="sp"></span><button class="btn pri" onclick="closeModal()">Zpět</button></div>`);
-    return modal(`<h2>Odeslat vyjádření – nejsou dotčeny</h2><p>Veřejné zájmy úseku ${esc(usekName(code))} nejsou dotčeny. Vyjádření se uloží s vaším jménem a kvalifikací.</p>
+    return modal(`<h2>Odeslat příspěvek – nejsou dotčeny</h2><p>Veřejné zájmy úseku ${esc(usekName(code))} nejsou dotčeny. Příspěvek se uloží s vaším jménem a kvalifikací.</p>
       <div class="view"><b>${esc(m.name)}</b><br><span class="small">${esc(m.kval)}</span></div>
-      <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>nedotOk('${cid}','${code}'))">Odeslat vyjádření</button></div>`)}
+      <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>nedotOk('${cid}','${code}'))">Odeslat příspěvek</button></div>`)}
   else if(v==='ext'){const u=getU(getCase(cid),code),t=u.draft.postoupeni||'',m=ME();
     if(!htmlText(t))return toast('Doplňte odůvodnění postoupení.');
     if(hasHoles(t))return toast('Doplňte žlutě vyznačená místa ([…]).');
@@ -22,7 +22,7 @@ async function extOk(cid,code){const k=cid+code,u=getU(getCase(cid),code);clearT
   delete ui.r1[k];delete localDraft[k];closeModal();await refresh();toast('Postoupeno externímu DO')}
 async function nedotOk(cid,code){const k=cid+code;
   await q(sb.from('verze').insert({pripad_id:cid,code,content:{zajmy:'Nejsou dotčeny',zmocneni:'',podminky:[],oduvodneni:'',upozorneni:'',negativni:''}}));
-  delete ui.r1[k];closeModal();await refresh();toast('Vyjádření odesláno')}
+  delete ui.r1[k];closeModal();await refresh();toast('Příspěvek odeslán')}
 
 /* akce referenta */
 const dlgBtns=(t,fn)=>`<div class="row" style="margin-top:6px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zpět</button><button class="btn pri" onclick="act(()=>${fn})">${t}</button></div>`;

@@ -35,12 +35,12 @@ function nextText(c){const isM=canMgr(c);
     return `${ch.join(', ')} ${ch.length>1?'požadují':'požaduje'} doplnění podkladů – bude potřeba vyzvat stavebníka. Výzvu zaznamenáte, až podklady posoudí i ${rest.join(', ')}.`}
   const mine=c.useky.filter(u=>sees(u.assignee)||(u.state==='nepridelen'&&sees(assigner(c,u))));
   for(const u of mine){const p=mine.length>1?u.code+': ':'';
-    if(u.state==='nepridelen'&&sees(assigner(c,u)))return p+'Přidělte zpracovatele.';
+    if(u.state==='nepridelen'&&sees(assigner(c,u)))return p+'Přidělte přispěvatele.';
     if(actFor(c,u)&&(u.state==='kontrola'||u.state==='pise'||u.state==='vraceno'||(u.zmena&&done(u))))return '';}
   if(!isM&&!isOpenC(c))return c.state==='zastaveno'?`Případ byl zastaven${c.zastavenoDuvod?': '+c.zastavenoDuvod:''}.${ODL.has(c.id)?'':' Až ho nebudete potřebovat, odložte ho.'}`
     :c.rozhDatum?`Rozhodnutí bylo vydáno ${fd(c.rozhDatum)}${c.rozhCj?' (č. j. '+c.rozhCj+')':''}.${ODL.has(c.id)?'':' Zkontrolujte ho a pak případ odložte.'}`
     :`Případ byl uzavřen bez zaznamenaného rozhodnutí.${ODL.has(c.id)?'':' Až ho nebudete potřebovat, odložte ho.'}`;
-  if(!isM){const u=mine[0];if(u&&u.state==='chybi')return 'Požádali jste o doplnění podkladů. Čeká se na stavebníka.';if(u&&done(u))return 'Vyjádření je odesláno.';if(u&&u.state==='postoupeno')return 'Postoupeno externímu DO.'}
+  if(!isM){const u=mine[0];if(u&&u.state==='chybi')return 'Požádali jste o doplnění podkladů. Čeká se na stavebníka.';if(u&&done(u))return 'Příspěvek je odeslán.';if(u&&u.state==='postoupeno')return 'Postoupeno externímu DO.'}
   switch(c.state){
     case 'v_priprave':return 'Nahrajte podklady a předejte případ úsekům.';
     case 'posouzeni_podkladu':{const ch=chybiCodes(c),rest=c.useky.filter(u=>!['ok','chybi','nedotceny','postoupeno'].includes(u.podklady||'')).map(u=>u.code);
@@ -77,10 +77,10 @@ function round1Actions(c,u){const k=c.id+u.code,v=ui.r1[k]||'';
     <button class="btn pri" ${v?'':'disabled'} onclick="act(()=>saveR1('${c.id}','${u.code}'))">Uložit posouzení</button>`}
 function doActions(c){return c.useky.filter(u=>actFor(c,u)).map(u=>{const w=forWho(c,u),t=x=>`<p class="next">${w?esc(w)+': ':''}${x}</p>`;
     if(u.state==='kontrola')return `<div class="todo">${t(u.podklady==='doplneno'?'Podklady byly doplněny. Posuďte je znovu.':'Posuďte úplnost podkladů.')}<div class="acts">${round1Actions(c,u)}</div></div>`;
-    if(u.zmena&&done(u))return `<div class="todo">${t('Po odeslání vyjádření přibyly podklady. Mají na něj vliv?')}<div class="acts"><button class="btn" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',false))">Nemají vliv, ponechat</button><button class="btn pri" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',true))">Upravit vyjádření</button></div></div>`;
+    if(u.zmena&&done(u))return `<div class="todo">${t('Po odeslání příspěvku přibyly podklady. Mají na něj vliv?')}<div class="acts"><button class="btn" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',false))">Nemají vliv, ponechat</button><button class="btn pri" onclick="act(()=>potvrditZmenu('${c.id}','${u.code}',true))">Upravit příspěvek</button></div></div>`;
     return ''}).join('')}
 function resultText(c,u){const s=symOf(c,u);
-  if(!s)return '';if(u.state==='nepridelen')return 'nepřiděleno';if(u.zmena&&done(u))return 'nové podklady, čeká na zpracovatele';
+  if(!s)return '';if(u.state==='nepridelen')return 'nepřiděleno';if(u.zmena&&done(u))return 'nové podklady, čeká na přispěvatele';
   if(u.state==='kontrola'&&u.podklady==='doplneno')return 'doplněno, čeká na posouzení';
   if(u.state==='kontrola'&&!u.zahajeno)return 'nezahájeno';
   if(u.state==='kontrola')return 'posuzuje podklady';
@@ -89,12 +89,12 @@ function resultText(c,u){const s=symOf(c,u);
 function ugrid(c){const closed=!isOpenC(c);
   return `<div class="ugr">${shownU(c).map(u=>{const k=assignable(u),key=c.id+u.code,v=lastV(u),
     canAssign=sees(assigner(c,u))&&!closed&&['nepridelen','kontrola','chybi','pise'].includes(u.state)&&c.state!=='v_priprave';
-    const who=canAssign?`<select aria-label="Zpracovatel ${u.code}" onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">vyberte zpracovatele</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)} – ${vytizKratce(x.id)}</option>`).join('')}</select>`
+    const who=canAssign?`<select aria-label="Přispěvatel ${u.code}" onchange="act(()=>assign('${c.id}','${u.code}',this.value))"><option value="">vyberte přispěvatele</option>${k.map(x=>`<option value="${x.id}" ${u.assignee===x.id?'selected':''}>${esc(x.name)} – ${vytizKratce(x.id)}</option>`).join('')}</select>`
       :u.assignee?`<span class="who2">${esc(user(u.assignee).name)}</span>${u.assignee!==me&&(isOpenC(c)||keptC(c))?icb('mail','Napsat vzkaz: '+esc(user(u.assignee).name),`vzTo('${c.id}','${u.assignee}')`):''}`:'';
     const rt=resultText(c,u);
-    const res=`<span class="res">${rt||'v přípravě'}</span>`,vq=u.state==='chybi'&&u.chybi?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key+'_q']}" onclick="ui.open['${key}_q']=!ui.open['${key}_q'];render.force=true;render()">${ui.open[key+'_q']?'skrýt požadavek':'zobrazit požadavek'}</button>`:'',vb=(v&&(done(u)||u.zmena||u.state==='postoupeno')?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${ui.open[key]?'skrýt vyjádření':'zobrazit vyjádření'}</button>`:'');
+    const res=`<span class="res">${rt||'v přípravě'}</span>`,vq=u.state==='chybi'&&u.chybi?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key+'_q']}" onclick="ui.open['${key}_q']=!ui.open['${key}_q'];render.force=true;render()">${ui.open[key+'_q']?'skrýt požadavek':'zobrazit požadavek'}</button>`:'',vb=(v&&(done(u)||u.zmena||u.state==='postoupeno')?` · <button class="lb vbtn" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${ui.open[key]?'skrýt příspěvek':'zobrazit příspěvek'}</button>`:'');
     const za=u.assignee&&u.assignee!==me&&sees(u.assignee)&&!closed&&(['kontrola','pise','vraceno'].includes(u.state)||(u.zmena&&done(u)))
-      ?` <button class="lb m" onclick="ui.za['${key}']=!ui.za['${key}'];render.force=true;render()">${ui.za[key]?'zavřít':'upravit za zpracovatele'}</button>`:'';
+      ?` <button class="lb m" onclick="ui.za['${key}']=!ui.za['${key}'];render.force=true;render()">${ui.za[key]?'zavřít':'upravit za přispěvatele'}</button>`:'';
     return `<div class="ug"><b title="${esc(usekName(u.code))}">${u.code}</b><span>${res}${who?(canAssign?' ':', ')+who:''}${vq}${vb}${za}</span></div>`}).join('')}</div>
   ${shownU(c).filter(u=>ui.open[c.id+u.code+'_q']&&u.state==='chybi').map(u=>`<div class="view"><b>${u.code} – ${esc(usekName(u.code))}: požadavek na doplnění</b><div class="pre">${esc(u.chybi)}</div></div>`).join('')}
   ${shownU(c).filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span>
@@ -103,7 +103,7 @@ function othersStrip(c){if(canMgr(c))return '';const O=c.useky.filter(u=>!mineU(
   return `<div class="others"><span class="tl">Ostatní úseky</span>${O.map(u=>{const s=symOf(c,u),v=lastV(u),key=c.id+u.code,
       t=`${u.code}: ${resultText(c,u)||'v přípravě'}${u.assignee?' – '+user(u.assignee).name:''}`,
       inner=`${sym(s||'nepr',t)}<span>${u.code}</span>`;
-    return v&&(done(u)||u.state==='postoupeno')?`<button class="oth on${ui.open[key]?' sel':''}" title="${esc(t)} – kliknutím zobrazíte vyjádření" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${inner}</button>`
+    return v&&(done(u)||u.state==='postoupeno')?`<button class="oth on${ui.open[key]?' sel':''}" title="${esc(t)} – kliknutím zobrazíte příspěvek" aria-expanded="${!!ui.open[key]}" onclick="ui.open['${key}']=!ui.open['${key}'];render.force=true;render()">${inner}</button>`
       :`<span class="oth" title="${esc(t)}">${inner}</span>`}).join('')}</div>
   ${O.filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span><button class="lb m" onclick="ui.open['${c.id+u.code}']=false;render.force=true;render()">skrýt</button></div>${versionInner(lastV(u),u)}</div>`).join('')}`}
 function detail(c){const isOwner=canMgr(c),acts=mgrActions(c)+doEnded(c),nt=nextText(c);
@@ -119,7 +119,7 @@ function detail(c){const isOwner=canMgr(c),acts=mgrActions(c)+doEnded(c),nt=next
     ${vzPanel(c)}
     <div class="dfoot"><button class="lb m" aria-expanded="${!!ui.hist[c.id]}" onclick="ui.hist['${c.id}']=!ui.hist['${c.id}'];render.force=true;render()">Historie</button>
       ${canMgr(c)&&c.state!=='v_priprave'?`<button class="lb m" onclick="go('audit','${c.id}')">Auditní záznam</button>`:''}
-      ${canMgr(c)&&c.state!=='posouzeno'&&c.useky.some(u=>lastV(u))?`<button class="lb m" title="Pracovní náhled stanoviska z dosud odeslaných vyjádření" onclick="act(()=>downloadDocx('${c.id}'))">Stáhnout DOCX (rozpracované)</button>`:''}
+      ${canMgr(c)&&c.state!=='posouzeno'&&c.useky.some(u=>lastV(u))?`<button class="lb m" title="Pracovní náhled stanoviska z dosud odeslaných příspěvků" onclick="act(()=>downloadDocx('${c.id}'))">Stáhnout DOCX (rozpracované)</button>`:''}
       <span class="sp"></span>${canMgr(c)&&isOpenC(c)?`<button class="lb m" onclick="stopCase('${c.id}')">Zastavit případ</button>`:''}</div>
     ${ui.hist[c.id]?`<ul class="hist">${[...c.log].reverse().map(l=>`<li>${fdt(l.at)} · ${esc(l.byName)}: ${esc(l.action)}${l.detail?' – '+esc(l.detail):''}</li>`).join('')}</ul>`:''}`}
 function filesPanel(c,canUp,fo){
@@ -137,14 +137,14 @@ function filesPanel(c,canUp,fo){
 
 function work(c,u){const d=u.draft,lbl=forWho(c,u)?esc(forWho(c,u))+': ':'',z=ZK[d.zajmy],dot=!!KZ[z],ret=u.returns[u.returns.length-1];
   const opt=k=>`<label class="radio ${z===k?'on':''}"><input type="radio" name="r2_${c.id+u.code}" ${z===k?'checked':''} onchange="act(()=>setZajmy('${c.id}','${u.code}','${KZ[k]}'))">${sym(k)}<span>${SYM[k]}</span></label>`;
-  return `<div class="panel"><div class="ph"><h3>${lbl}Věcné vyjádření</h3><span class="sp"></span><span class="saved" id="saved_${u.code}"></span></div><div class="pb work">
+  return `<div class="panel"><div class="ph"><h3>${lbl}Věcný příspěvek</h3><span class="sp"></span><span class="saved" id="saved_${u.code}"></span></div><div class="pb work">
     ${u.state==='vraceno'&&ret?`<div class="warnbox">Vráceno k dopracování: ${esc(ret.reason)}</div>`:''}
     <div class="radios h" role="radiogroup" aria-label="Výsledek věcného posouzení">${['souhlas','podm','nes'].map(opt).join('')}</div>
     ${dot?`<label class="zm"><span>Zmocnění</span><input type="text" value="${esc(zmoc(u))}" oninput="draft('${c.id}','${u.code}','zmocneni',this.value)"></label>`:''}
     ${z==='podm'?condsEd(c,u):''}
-    ${dot?txtEd(c,u,'oduvodneni',`Odůvodnění vyjádření${!htmlText(d.oduvodneni)&&autoOduv(u.code,d.zajmy)?` <a href="#" class="exa" style="margin-left:10px" onclick="act(()=>setZajmy('${c.id}','${u.code}','${d.zajmy}'));return false">+ vložit standardní větu</a>`:''}${c.popis?` <a href="#" class="exa" style="margin-left:10px" title="Vloží popis záměru od referenta na začátek odůvodnění" onclick="popisDoOduv('${c.id}','${u.code}');return false">+ vložit popis záměru</a>`:''}`,'Co se posuzovalo a proč se souhlasí / nesouhlasí',110):''}
+    ${dot?txtEd(c,u,'oduvodneni',`Odůvodnění příspěvku${!htmlText(d.oduvodneni)&&autoOduv(u.code,d.zajmy)?` <a href="#" class="exa" style="margin-left:10px" onclick="act(()=>setZajmy('${c.id}','${u.code}','${d.zajmy}'));return false">+ vložit standardní větu</a>`:''}${c.popis?` <a href="#" class="exa" style="margin-left:10px" title="Vloží popis záměru od referenta na začátek odůvodnění" onclick="popisDoOduv('${c.id}','${u.code}');return false">+ vložit popis záměru</a>`:''}`,'Co se posuzovalo a proč se souhlasí / nesouhlasí',110):''}
     ${dot?extras(c,u):''}
-    <div class="row"><span class="sp"></span><button class="btn pri" ${dot?'':'disabled'} onclick="submitU('${c.id}','${u.code}')">Odeslat vyjádření</button></div></div></div>`}
+    <div class="row"><span class="sp"></span><button class="btn pri" ${dot?'':'disabled'} onclick="submitU('${c.id}','${u.code}')">Odeslat příspěvek</button></div></div></div>`}
 
 function versionInner(v,u){const x=v.content;return `${x.zajmy?`<h4>Výsledek</h4>${esc(x.zajmy)}`:''}${x.zmocneni?`<h4>Zmocnění</h4>${esc(x.zmocneni)}`:''}
   ${x.podminky.length?`<h4>Podmínky</h4><ol class="vc">${x.podminky.map(p=>`<li class="rt">${sanitize(p.text)}</li>`).join('')}</ol>`:''}
@@ -164,7 +164,7 @@ function souvView(id){const r=getCase(id);if(!r)return;const f=r.files.find(x=>x
   modal(`<h2>${esc(r.spz)}</h2><p style="margin-top:-8px">${esc(r.zamer)}</p>
     <div class="meta1" style="margin:0 0 12px"><span class="stl ${ST_CLS[stOf(r)]}">${CASE_ST[stOf(r)]}</span><span>referent ${esc(user(r.owner).name)}</span>
       ${r.rozhDatum?`<span class="dot">·</span><span>rozhodnutí ${fds(r.rozhDatum)}${r.rozhCj?` (č. j. ${esc(r.rozhCj)})`:''}</span>${f?` <button class="btn sm" onclick="act(()=>downloadFile('${f.id}'))">Stáhnout rozhodnutí</button>`:''}`:''}</div>
-    ${r.useky.map(u=>{const v=lastV(u);return `<div class="view"><b>${u.code} – ${esc(usekName(u.code))}</b>${v?versionInner(v,u):`<div class="small muted" style="margin-top:4px">${esc(resultText(r,u)||'bez vyjádření')}</div>`}</div>`}).join('')||'<p class="muted">Bez úseků.</p>'}
+    ${r.useky.map(u=>{const v=lastV(u);return `<div class="view"><b>${u.code} – ${esc(usekName(u.code))}</b>${v?versionInner(v,u):`<div class="small muted" style="margin-top:4px">${esc(resultText(r,u)||'bez příspěvku')}</div>`}</div>`}).join('')||'<p class="muted">Bez úseků.</p>'}
     <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="closeModal()">Zavřít</button></div>`,'mid')}
 function souvDlg(cid){const c=getCase(cid);
   modal(`<h2>Přidat související řízení</h2><label class="f"><span>Hledat podle spisové značky, názvu nebo ID záměru</span><input id="sv_q" type="search" value="${esc(c.idZam||'')}" oninput="clearTimeout(souvDlg.t);souvDlg.t=setTimeout(()=>souvFind('${cid}'),250)"></label>
