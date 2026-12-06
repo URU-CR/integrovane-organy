@@ -83,7 +83,7 @@ function othersStrip(c){if(canMgr(c))return '';const O=c.useky.filter(u=>!mineU(
       :`<span class="oth" title="${esc(t)}">${inner}</span>`}).join('')}</div>
   ${O.filter(u=>ui.open[c.id+u.code]&&lastV(u)).map(u=>`<div class="view"><div class="row"><b>${u.code} – ${esc(usekName(u.code))}</b><span class="sp"></span><button class="lb m" onclick="ui.open['${c.id+u.code}']=false;render.force=true;render()">skrýt</button></div>${versionInner(lastV(u),u)}</div>`).join('')}`}
 function detail(c){const isOwner=canMgr(c),acts=mgrActions(c),nt=nextText(c);
-  const fo=ui.files[c.id]??(c.state==='v_priprave'||c.useky.some(u=>actFor(c,u)&&u.state==='kontrola')||c.files.some(f=>f.by!==me&&!f.deleted&&f.at>(prevSeen[c.id]??'')));
+  const fo=ui.files[c.id]??(c.state==='v_priprave'||c.useky.some(u=>actFor(c,u)&&u.state==='kontrola')||c.files.some(f=>f.by!==me&&!f.deleted&&f.at>newSince(c)));
   return `<div class="meta1">${metaLine(c)}</div>
     ${popisBlock(c)}
     ${c.state==='v_priprave'&&!shownU(c).length?'':ugrid(c)}
@@ -105,7 +105,7 @@ function filesPanel(c,canUp,fo){
     ${canUp?`<label class="btn sm">Nahrát<input type="file" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>
   ${fo?`<div class="flist">${c.files.length?c.files.map(f=>f.deleted?`<div class="frow del"><span>${esc(f.name)}</span><span class="sp"></span><span class="small">smazáno</span></div>`
     :`<div class="frow"><a href="#" onclick="preview('${c.id}',${live.indexOf(f)});return false">${esc(f.name)}</a>
-      ${f.kind==='Doplnění'?'<span class="badge">doplnění</span>':''}${f.kind==='Rozhodnutí'?'<span class="badge b-blue">rozhodnutí</span>':''}${f.by!==me&&f.at>(prevSeen[c.id]??'')?'<span class="badge new">nové</span>':''}<span class="sp"></span>
+      ${f.kind==='Doplnění'?'<span class="badge">doplnění</span>':''}${f.kind==='Rozhodnutí'?'<span class="badge b-blue">rozhodnutí</span>':''}${f.by!==me&&f.at>newSince(c)?'<span class="badge new">nové</span>':''}<span class="sp"></span>
       <span class="small muted">${fsize(f.size||0)} · ${fd(f.at)}</span>
       <a href="#" class="ic" title="Stáhnout" aria-label="Stáhnout ${esc(f.name)}" onclick="act(()=>downloadFile('${f.id}'));return false">↓</a>
       ${rm?`<a href="#" class="ic x" title="Odebrat" aria-label="Odebrat ${esc(f.name)}" onclick="act(()=>removeFile('${c.id}','${f.id}'));return false">×</a>`:''}</div>`).join('')

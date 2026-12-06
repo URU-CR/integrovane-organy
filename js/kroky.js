@@ -39,11 +39,11 @@ function doplDlg(cid){const c=getCase(cid),ch=c.useky.filter(u=>u.state==='chybi
   modal(`<h2>Zaznamenat doplnění</h2><p class="small" style="margin:0 0 10px">Dnem doplnění začnou lhůty běžet znovu od začátku: lhůta pro vyjádření se přepočte na datum doplnění + ${S.settings.lhutaVydani} dní${c.lhutaPrispevky?`, lhůta pro příspěvky úseků na + ${S.settings.lhutaPrispevatel} dní`:''}.</p><label class="f"><span>Datum doplnění</span><input id="d_dat" type="date" value="${today()}"></label>
   <label class="f"><span>Doplněné podklady</span><input id="d_files" type="file" multiple></label>
   <p class="small" style="margin:0 0 6px">Doplnění posoudí ${ch.length?`<b>${ch.join(', ')}</b>, ${ch.length>1?'které ho požadovaly':'který ho požadoval'}`:'úseky, které ho požadovaly'}.</p>
-  ${oth.length?`<label class="chk" style="margin-bottom:14px"><input type="checkbox" id="d_vsem"> Nechat doplnění posoudit i ostatní úseky (${oth.join(', ')})</label>`:''}
+  ${oth.length?`<div class="f"><span>Nechat doplnění posoudit i další úseky</span><div class="row" style="flex-wrap:wrap;gap:6px 18px;margin:4px 0 14px">${oth.map(k=>`<label class="chk"><input type="checkbox" class="d_dalsi" value="${k}"> ${k}</label>`).join('')}</div></div>`:''}
   ${dlgBtns('Zaznamenat doplnění',`doplOk('${cid}')`)}`)}
 async function doplOk(cid){const d=$('#d_dat').value,f=[...$('#d_files').files];if(!d)return toast('Vyplňte datum doplnění.');
   if(!f.length)return toast('Nahrajte doplněné podklady.');
-  const vsem=!!($('#d_vsem')||{}).checked;closeModal();await uploadFiles(cid,f);await prechodA(cid,'doplneni',{datum:d,pozn:vsem?'vsem':null});await refresh();toast('Doplnění zaznamenáno')}
+  const dalsi=[...document.querySelectorAll('.d_dalsi:checked')].map(x=>x.value);closeModal();await uploadFiles(cid,f);await prechodA(cid,'doplneni',{datum:d,pozn:dalsi.length?'kody:'+dalsi.join(','):null});await refresh();toast('Doplnění zaznamenáno')}
 async function deleteFiles(cid){const c=getCase(cid),live=c.files.filter(f=>!f.deleted&&f.kind!=='Rozhodnutí');if(!live.length)return;
   await q(sb.storage.from('podklady').remove(live.map(f=>f.path)));
   await q(sb.from('soubory').update({deleted_at:now()}).in('id',live.map(f=>f.id)));

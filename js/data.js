@@ -62,6 +62,8 @@ const safeName=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,
 
 /* ---------- novinky od posledního rozbalení ---------- */
 let SEEN={};const prevSeen={};
+/* soubor je „nový“, jen pokud přibyl od poslední návštěvy; kdo případ ještě neotevřel, má za nové jen to, co přibylo po předání úsekům */
+function newSince(c){if(prevSeen[c.id])return prevSeen[c.id];const h=(c.log||[]).find(l=>/^Předáno/.test(l.action));return h?h.at:'9999'}
 const UPLOAD=/^(Nahrány podklady|Podklady doplněny|Rozhodnutí zaznamenáno)/;
 const INFO=/^(Popis záměru)/;
 function relevant(c,l){if(l.by===me)return false;if(canMgr(c))return true;
