@@ -21,7 +21,7 @@ async function reload(){
     users:ucty.map(u=>({id:u.id,name:u.name,email:u.email||'',roles:u.roles,useky:u.useky,kval:u.kval,active:u.active,linked:!!u.auth_id,utvar:u.utvar})),
     utvary:ut,texty:tx,
     cases:pr.map(p=>({id:p.id,spz:p.spz,cj:p.cj,zamer:p.zamer,misto:p.misto,podano:p.podano,lhuta:p.lhuta,lhutaPrispevky:p.lhuta_prispevky,
-      sentAt:p.sent_at,idDok:p.id_dokumentace||'',idZam:p.id_zameru||'',owner:p.owner,coordinator:p.coordinator,state:p.stav,vsemDO:p.vsem_do,createdAt:p.created_at,closedAt:p.closed_at,vyrozumeni:p.vyrozumeni,zastavenoDuvod:p.zastaveno_duvod,
+      sentAt:p.sent_at,idDok:p.id_dokumentace||'',idZam:p.id_zameru||'',owner:p.owner,coordinator:p.coordinator,state:p.stav,vsemDO:p.vsem_do,createdAt:p.created_at,closedAt:p.closed_at,vyrozumeni:p.vyrozumeni,zastavenoDuvod:p.zastaveno_duvod,priorita:p.priorita||0,
       files:so.filter(f=>f.pripad_id===p.id).map(f=>({id:f.id,name:f.name,size:f.size,type:f.type,kind:f.kind,path:f.path,at:f.at,by:f.by,deleted:f.deleted_at})),
       vyzvy:vy.filter(v=>v.pripad_id===p.id).map(v=>({id:v.id,datum:v.datum,termin:v.termin,useky:v.useky,doplnenoAt:v.doplneno_at})),
       log:lg.filter(l=>l.pripad_id===p.id).map(l=>({at:l.at,by:l.by,byName:l.by_name,action:l.action,detail:l.detail})),
@@ -49,6 +49,12 @@ let FAV=new Set();
 async function toggleFav(cid){const on=FAV.has(cid);if(on)FAV.delete(cid);else FAV.add(cid);render.force=true;render();
   const {error}=on?await sb.from('oblibene').delete().eq('ucet',me).eq('pripad_id',cid):await sb.from('oblibene').insert({ucet:me,pripad_id:cid});
   if(error){if(on)FAV.add(cid);else FAV.delete(cid);toast('Oblíbené se nepodařilo uložit: '+error.message,10000);render.force=true;render()}}
+async function cyclePri(cid){const c=getCase(cid);if(!canMgr(c))return;const old=c.priorita||0,nv=({0:1,1:2,2:3,3:0})[old];
+  c.priorita=nv;render.force=true;render();
+  const {error}=await sb.from('pripady').update({priorita:nv}).eq('id',cid);
+  if(error){c.priorita=old;toast('Prioritu se nepodařilo uložit: '+error.message,10000);render.force=true;render();return}
+  clearTimeout(cyclePri.t[cid]);cyclePri.t[cid]=setTimeout(()=>addLog(cid,'Priorita: '+PRI_T[getCase(cid).priorita]),2500)}
+cyclePri.t={};
 function subscribe(){sb.channel('zmeny').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(rtT);rtT=setTimeout(async()=>{await reload();if(open&&unread(getCase(open)||{log:[]}).length)markSeen(open);render()},400)}).subscribe()}
 async function addLog(cid,action,detail=''){await q(sb.from('log').insert({pripad_id:cid,action,detail}))}
 const safeName=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,'_').slice(-120);
