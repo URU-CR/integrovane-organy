@@ -24,6 +24,8 @@ Provizorní aplikace pro zpracování příspěvků integrovaných (dotčených)
 | `js/podklady.js` | stažení a náhled podkladů |
 | `js/audit.js` | auditní záznam |
 | `js/nastaveni.js` | útvary, uživatelé, nastavení |
+| `js/vytizenost.js` | vytíženost přispěvatelů (pomůcka pro přidělování) |
+| `js/napoveda.js` | nápověda podle role – **při každé funkční změně aktualizovat pole `HELP`** |
 | `js/start.js` | hlídání nové verze a spuštění |
 
 Skripty se načítají v pořadí uvedeném v `index.html` a sdílejí globální funkce (kvůli `onclick` v šablonách).

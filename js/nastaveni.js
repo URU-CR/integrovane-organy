@@ -34,9 +34,9 @@ function vSettings(){
   return `<h1 style="margin-bottom:16px">Nastavení</h1>
   <div class="card"><h2>Proces</h2>
     <label class="chip ${st.useCoordinator?'on':''}" style="display:inline-flex;margin-bottom:14px"><input type="checkbox" ${st.useCoordinator?'checked':''} onchange="act(()=>setNast({use_coordinator:this.checked}))"> Používat roli koordinátora</label>
-    <div class="grid2" style="max-width:780px;grid-template-columns:1fr 1fr 1fr"><label class="f"><span>Lhůta pro vyrozumění (dní od podání)</span><input type="number" min="1" value="${st.lhutaVyrozumeni??''}" onchange="act(()=>setNast({lhuta_vyrozumeni:this.value?+this.value:null}))"></label>
+    <div class="grid2" style="max-width:780px;grid-template-columns:1fr 1fr 1fr"><label class="f"><span>Lhůta pro vyrozumění (dní od zahájení)</span><input type="number" min="1" value="${st.lhutaVyrozumeni??''}" onchange="act(()=>setNast({lhuta_vyrozumeni:this.value?+this.value:null}))"></label>
     <label class="f"><span>Lhůta pro koordinované stanovisko (dní od zahájení)</span><input type="number" min="1" value="${st.lhutaVydani}" onchange="act(()=>setNast({lhuta_vydani:+this.value}))"></label>
-    <label class="f"><span>Lhůta pro úseky (dní od předání)</span><input type="number" min="1" value="${st.lhutaPrispevatel}" onchange="act(()=>setNast({lhuta_prispevatel:+this.value}))"></label></div></div>
+    <label class="f"><span>Lhůta pro příspěvky úseků (dní od předání)</span><input type="number" min="1" value="${st.lhutaPrispevatel}" onchange="act(()=>setNast({lhuta_prispevatel:+this.value}))"></label></div></div>
   <div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Uživatelé <span class="muted small">(${S.users.length})</span></h2>
     <input type="text" placeholder="Hledat jméno, e-mail, útvar…" value="${esc(ui.uq||'')}" style="width:260px" oninput="ui.uq=this.value;$('#ulist').innerHTML=usersList()">
     <button class="btn sm pri" onclick="editUser()">+ Přidat</button></div>
