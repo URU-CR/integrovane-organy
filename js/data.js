@@ -115,7 +115,7 @@ async function markSeen(cid){vzRead(cid);upRead(UP.filter(n=>n.pripad_id===cid&&
   const {error}=await sb.from('precteno').upsert({ucet:me,pripad_id:cid,seen_at:SEEN[cid]});if(error)console.error(error)}
 
 /* ---------- přihlášení ---------- */
-function vLogin(msg=''){
+function vLogin(msg=''){document.body.classList.remove('do');
   $('#app').innerHTML=`<div style="max-width:400px;margin:10vh auto;padding:0 20px">
   <div class="card" style="padding:28px">
     <h1 style="margin-bottom:18px">Integrované orgány</h1>

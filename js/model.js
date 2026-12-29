@@ -10,6 +10,8 @@ const mgr=c=>c.coordinator||c.owner;           // kdo řídí případ: koordin�
 const zmoc=u=>u.draft.zmocneni??((S.useky.find(x=>x.code===u.code)||{}).zmocneni||'');
 const lastV=u=>u.versions&&u.versions.length?u.versions[u.versions.length-1]:null;
 function candidates(code){return S.users.filter(u=>u.active&&u.roles.includes('prispevatel')&&u.useky.includes(code))}
+/* uživatel integrovaného orgánu: přispěvatel, který zároveň nevede případy */
+const jeDO=()=>has('prispevatel')&&!has('urednik')&&!has('koordinator');
 const staff=()=>has('urednik')||has('koordinator');          // správce = jen nastavení
 /* hierarchie: referent vidí své, vedoucí i lidi ze svého útvaru a útvarů pod ním */
 let subCache=null;

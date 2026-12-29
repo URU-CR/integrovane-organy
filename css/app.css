@@ -6,6 +6,8 @@
   --primary:#24508A;--primary-dark:#163A68;--primary-tint:#E6EDF5;
   --cond:#E08A1E;--dopl:#B05E0A;--danger:#A8322A;--neutral:#8A94A3;--neutral-strong:#3A4452;
   --button-border:#B8C1CC}
+/* uživatelé integrovaných orgánů mají zelenou plochu, referenti modrou */
+body.do{--bg:#DCEBDD;--row-open:#F1F7F1}
 *{box-sizing:border-box}
 html{font-variant-numeric:tabular-nums}
 body{margin:0;font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;color:var(--text);background:var(--bg);line-height:1.45;font-variant-numeric:tabular-nums}
@@ -29,7 +31,9 @@ h2{font-size:16px;font-weight:600;margin:0 0 10px}
 .tab{background:none;border:0;color:#fff;padding:7px 12px;cursor:pointer;font-size:14px}
 .tab:hover{background:var(--header-active)}.tab.on{background:var(--header-active)}
 .tab.lite{color:var(--header-text-muted)}
-.who{color:#fff;font-size:14px;margin:0 6px 0 12px}
+.who{color:#fff;font-size:14px;margin:0 6px 0 12px;line-height:1.25}
+.whou{display:block;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--header-text-muted);font-size:11px}
+@media(max-width:1250px){.whou{max-width:170px}}
 main{max-width:1400px;margin:0 auto;padding:20px 24px 56px}
 
 /* tlačítka a formuláře */

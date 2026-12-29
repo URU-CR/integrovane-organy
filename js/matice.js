@@ -20,7 +20,9 @@ function tabCases(t){const all=visibleCases();
   // ve výchozí záložce lze filtrem stavu nebo hledáním dohledat i uzavřené a zastavené
   const fin=FL.st.some(k=>k==='uzavreno'||k==='zastaveno');
   return all.filter(c=>isOpenC(c)||keptC(c)||(fin&&FL.st.includes(c.state))||(!fin&&FL.q&&FL.q.trim().length>=2))}
-function renderNow(){const cnt=t=>t==='open'?visibleCases().filter(c=>isOpenC(c)||keptC(c)).length:tabCases(t).length,isList=view.name==='cases';
+/* útvar přihlášeného; u DO je před ním kód úseku */
+function whoUnit(){return [jeDO()?ME().useky.join(', '):'',unitName(ME().utvar)].filter(Boolean).join(' · ')}
+function renderNow(){document.body.classList.toggle('do',jeDO());const cnt=t=>t==='open'?visibleCases().filter(c=>isOpenC(c)||keptC(c)).length:tabCases(t).length,isList=view.name==='cases';
   const tb=(t,l,n)=>`<button class="tab ${isList&&ui.tab===t?'on':''}" onclick="setTab('${t}')">${l}${n!=null?' '+n:''}</button>`;
   $('#app').innerHTML=`<header class="top"><div class="in">
     <button class="brand" onclick="setTab('open')">Integrované orgány</button>
@@ -28,7 +30,7 @@ function renderNow(){const cnt=t=>t==='open'?visibleCases().filter(c=>isOpenC(c)
     <span class="sp"></span>
     ${kartUseky().length?`<button class="tab lite ${view.name==='kart'?'on':''}" onclick="go('kart')">Kartotéka</button>`:''}
     ${has('admin')?`<button class="tab lite ${view.name==='settings'?'on':''}" onclick="go('settings')">Nastavení</button>`:''}
-    <button class="tab lite" onclick="openHelp()" title="Nápověda (klávesa ?)">? Nápověda</button>${bellHtml()}<span class="who">${esc(roleLabel())}</span><button class="tab lite" onclick="logout()">Odhlásit</button></div></header>
+    <button class="tab lite" onclick="openHelp()" title="Nápověda (klávesa ?)">? Nápověda</button>${bellHtml()}<span class="who">${esc(roleLabel())}${whoUnit()?`<span class="whou" title="${esc(whoUnit())}">${esc(whoUnit())}</span>`:''}</span><button class="tab lite" onclick="logout()">Odhlásit</button></div></header>
   <main>${view.name==='settings'?vSettings():view.name==='kart'?vKart():view.name==='audit'?vAudit():vList()}</main>`}
 function setTab(t){ui.tab=t;open=null;view={name:'cases'};render.force=true;render();scrollTo(0,0)}
 
