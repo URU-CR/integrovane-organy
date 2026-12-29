@@ -19,13 +19,14 @@ function newCase(){
   <label class="f"><span>Název záměru</span><input id="m_zamer" type="text" placeholder="bez osobních údajů"></label>
   <div class="grid2"><label class="f"><span>Datum podání</span><input id="m_podano" type="date" value="${today()}" onchange="$('#m_lhuta').value=addDays(this.value,S.settings.lhutaVydani)"></label>
   <label class="f"><span>Lhůta pro koordinované stanovisko</span><input id="m_lhuta" type="date" value="${addDays(today(),S.settings.lhutaVydani)}"></label></div>
-  <label class="f"><span>Žádost a přílohy</span><input id="m_files" type="file" multiple></label>
+  <label class="f"><span>Žádost a přílohy</span><input id="m_files" type="file" accept=".pdf,application/pdf" multiple></label>
   ${S.settings.useCoordinator?`<label class="f"><span>Koordinátor <em>(nepovinné)</em></span><select id="m_koord"><option value="">bez koordinátora – řídím sám/sama</option>${S.users.filter(u=>u.active&&u.roles.includes('koordinator')).map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>`:''}
   <div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Zrušit</button><button class="btn pri" onclick="act(createCase)">Založit případ</button></div>`)}
 async function createCase(){
   const v=id=>($('#'+id)||{}).value?.trim()||'';
   if(!v('m_spz')||!v('m_zamer'))return toast('Vyplňte spisovou značku a název záměru.');
   const files=[...(($('#m_files')||{}).files||[])];
+  if(!await jenPdf(files))return;
   const c=await q(sb.from('pripady').insert({spz:v('m_spz'),zamer:v('m_zamer'),podano:v('m_podano')||null,lhuta:v('m_lhuta')||null,
     owner:me,coordinator:v('m_koord')||null}).select().single());
   await addLog(c.id,'Případ založen',`${c.spz} – ${c.zamer}`);closeModal();await reload();go('case',c.id);
@@ -40,11 +41,16 @@ async function saveDates(cid){const c=getCase(cid),p=$('#ed_pod').value,l=$('#ed
   await addLog(cid,'Upraveno datum podání',`podáno ${fd(p)}${l?', lhůta pro koordinované stanovisko '+fd(l):''}${c.podano!==p?' (dříve '+fd(c.podano)+')':''}`);
   closeModal();await refresh();toast('Datum podání uloženo')}
 
+/* přijímají se jen soubory PDF – kontroluje se přípona i začátek obsahu */
+async function jenPdf(list){const bad=[];
+  for(const f of list){const h=new TextDecoder('latin1').decode(await f.slice(0,1024).arrayBuffer());if(!/\.pdf$/i.test(f.name)||!h.includes('%PDF-'))bad.push(f.name)}
+  if(bad.length)toast('Lze nahrát jen soubory PDF. Nevyhovuje: '+bad.join(', '),8000);return !bad.length}
 async function uploadFiles(cid,list,kindOver){list=[...list];if(!list.length)return;
+  if(!await jenPdf(list))throw new Error('Jiný formát než PDF');
   const c=getCase(cid);const kind=kindOver||(c.state==='v_priprave'?'Podání':'Doplnění');toast('Nahrávám '+list.length+' soubor(ů)…');
   for(const f of list){const id=crypto.randomUUID();const path=`${cid}/${id}-${safeName(f.name)}`;
-    await q(sb.storage.from('podklady').upload(path,f,{contentType:f.type||'application/octet-stream'}));
-    await q(sb.from('soubory').insert({id,pripad_id:cid,name:f.name,size:f.size,type:f.type,kind,path,by:me}))}
+    await q(sb.storage.from('podklady').upload(path,f,{contentType:'application/pdf'}));
+    await q(sb.from('soubory').insert({id,pripad_id:cid,name:f.name,size:f.size,type:'application/pdf',kind,path,by:me}))}
   await addLog(cid,`Nahrány podklady (${kind.toLowerCase()})`,list.map(f=>f.name).join(', '));await refresh();toast('Podklady nahrány.');
   if(list.some(f=>isBA(f.name)))await scanCase(cid,list,false)}
 async function downloadFile(fid,name){const f=S.cases.flatMap(c=>c.files).find(x=>x.id===fid);if(!f||f.deleted)return toast('Soubor už není k dispozici.');

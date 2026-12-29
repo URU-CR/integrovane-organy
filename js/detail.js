@@ -126,7 +126,7 @@ function filesPanel(c,canUp,fo){
   const live=c.files.filter(f=>!f.deleted),rm=c.state==='v_priprave'&&canMgr(c);
   return `<div class="panel"><div class="ph"><button class="ptog" aria-expanded="${fo}" onclick="ui.files['${c.id}']=!${fo};render.force=true;render()"><span class="fcar">${fo?'▾':'▸'}</span> Žádost a přílohy <span class="muted">(${live.length})</span></button><span class="sp"></span>
     ${live.length?`<button class="btn sm" onclick="preview('${c.id}',0)">Náhled</button><button class="btn sm" onclick="act(()=>downloadAll('${c.id}'))">Stáhnout vše</button>`:''}
-    ${canUp?`<label class="btn sm">Nahrát<input type="file" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>
+    ${canUp?`<label class="btn sm">Nahrát<input type="file" accept=".pdf,application/pdf" multiple hidden onchange="act(()=>uploadFiles('${c.id}',this.files))"></label>`:''}</div>
   ${fo?`<div class="flist">${c.files.length?c.files.map(f=>f.deleted?`<div class="frow del"><span>${esc(f.name)}</span><span class="sp"></span><span class="small">smazáno</span></div>`
     :`<div class="frow"><a href="#" onclick="preview('${c.id}',${live.indexOf(f)});return false">${esc(f.name)}</a>
       ${f.kind==='Doplnění'?'<span class="badge">doplnění</span>':''}${f.kind==='Rozhodnutí'?'<span class="badge b-blue">rozhodnutí</span>':''}${f.by!==me&&f.at>newSince(c)?'<span class="badge new">nové</span>':''}<span class="sp"></span>

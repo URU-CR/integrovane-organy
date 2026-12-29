@@ -37,12 +37,12 @@ async function vyrozOk(cid){const d=$('#d_dat').value;if(!d)return toast('Vyplň
   await prechodA(cid,'vyrozumeni',{datum:d});closeModal();await refresh();toast('Vyrozumění zaznamenáno')}
 function doplDlg(cid){const c=getCase(cid),ch=c.useky.filter(u=>u.state==='chybi').map(u=>u.code),oth=c.useky.filter(u=>!['chybi'].includes(u.state)&&u.state!=='postoupeno').map(u=>u.code);
   modal(`<h2>Zaznamenat doplnění</h2><p class="small" style="margin:0 0 10px">Dnem doplnění začnou lhůty běžet znovu od začátku: lhůta pro koordinované stanovisko se přepočte na datum doplnění + ${S.settings.lhutaVydani} dní${c.lhutaPrispevky?`, lhůta pro příspěvky úseků na + ${S.settings.lhutaPrispevatel} dní`:''}.</p><label class="f"><span>Datum doplnění</span><input id="d_dat" type="date" max="${today()}" value="${today()}"></label>
-  <label class="f"><span>Doplněné podklady</span><input id="d_files" type="file" multiple></label>
+  <label class="f"><span>Doplněné podklady</span><input id="d_files" type="file" accept=".pdf,application/pdf" multiple></label>
   <p class="small" style="margin:0 0 6px">Doplnění posoudí ${ch.length?`<b>${ch.join(', ')}</b>, ${ch.length>1?'které ho požadovaly':'který ho požadoval'}`:'úseky, které ho požadovaly'}.</p>
   ${oth.length?`<div class="f"><span>Nechat doplnění posoudit i další úseky</span><div class="row" style="flex-wrap:wrap;gap:6px 18px;margin:4px 0 14px">${oth.map(k=>`<label class="chk"><input type="checkbox" class="d_dalsi" value="${k}"> ${k}</label>`).join('')}</div></div>`:''}
   ${dlgBtns('Zaznamenat doplnění',`doplOk('${cid}')`)}`)}
 async function doplOk(cid){const d=$('#d_dat').value,f=[...$('#d_files').files];if(!d)return toast('Vyplňte datum doplnění.');if(d>today())return toast('Datum doplnění nemůže být v budoucnosti.');
-  if(!f.length)return toast('Nahrajte doplněné podklady.');
+  if(!f.length)return toast('Nahrajte doplněné podklady.');if(!await jenPdf(f))return;
   const dalsi=[...document.querySelectorAll('.d_dalsi:checked')].map(x=>x.value);closeModal();await uploadFiles(cid,f);await prechodA(cid,'doplneni',{datum:d,pozn:dalsi.length?'kody:'+dalsi.join(','):null});await refresh();toast('Doplnění zaznamenáno')}
 async function deleteFiles(cid){const c=getCase(cid),live=c.files.filter(f=>!f.deleted&&f.kind!=='Rozhodnutí');if(!live.length)return;
   await q(sb.storage.from('podklady').remove(live.map(f=>f.path)));
@@ -64,7 +64,7 @@ function rozhDlg(cid){const c=getCase(cid),f=c.files.find(x=>x.kind==='Rozhodnut
   <p class="small muted" style="margin-top:-4px">${c.state==='uzavreno'?'':'Zaznamenáním se případ uzavře a smažou se nahrané podklady. '}Rozhodnutí se nesmaže: uvidí ho úseky případu a bude k dispozici v navazujících řízeních. Úsekům zůstane případ v přehledu, dokud si ho po kontrole rozhodnutí neodloží.</p>
   ${dlgBtns(c.rozhDatum?'Uložit':'Zaznamenat a uzavřít',`rozhOk('${cid}')`)}`)}
 async function rozhOk(cid){const c=getCase(cid),d=$('#r_dat').value,cj=$('#r_cj').value.trim(),fl=[...$('#r_file').files],old=c.files.find(x=>x.kind==='Rozhodnutí'&&!x.deleted);
-  if(!d)return toast('Vyplňte datum vydání rozhodnutí.');if(!fl.length&&!old)return toast('Nahrajte rozhodnutí.');
+  if(!d)return toast('Vyplňte datum vydání rozhodnutí.');if(!fl.length&&!old)return toast('Nahrajte rozhodnutí.');if(!await jenPdf(fl))return;
   closeModal();
   if(fl.length){await uploadFiles(cid,fl.slice(0,1),'Rozhodnutí');
     if(old){await q(sb.storage.from('podklady').remove([old.path]));await q(sb.from('soubory').update({deleted_at:now()}).eq('id',old.id))}}

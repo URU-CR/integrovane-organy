@@ -9,7 +9,7 @@ async function downloadAll(cid){const c=getCase(cid),live=c.files.filter(f=>!f.d
   const b=await z.generateAsync({type:'blob'});const a=document.createElement('a');a.href=URL.createObjectURL(b);
   a.download=`podklady_${c.spz.replace(/[^\w.-]+/g,'_')}.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 let pv=null;
-const canShow=f=>/pdf|image\/|text\//.test(f.type||'')||/\.(pdf|png|jpe?g|gif|webp|txt)$/i.test(f.name);
+const canShow=f=>/\.pdf$/i.test(f.name);
 async function preview(cid,i){const c=getCase(cid),live=c.files.filter(f=>!f.deleted);if(!live.length)return;
   i=(i+live.length)%live.length;const f=live[i];pv={cid,i};
   const nav=`<div class="pvbar"><b class="pvname">${esc(f.name)}</b><span class="muted small">${i+1} / ${live.length}</span><span class="sp"></span>
@@ -19,9 +19,8 @@ async function preview(cid,i){const c=getCase(cid),live=c.files.filter(f=>!f.del
   $('#modal').innerHTML=`<div class="bg" onclick="if(event.target===this)closePreview()"><div class="box wide">${nav}<div class="pvbody"><div class="muted" style="margin:auto">Načítám…</div></div></div></div>`;
   if(!canShow(f)){$('.pvbody').innerHTML=`<div style="margin:auto;text-align:center" class="muted">Náhled tohoto typu souboru není k dispozici.<br><br><button class="btn" onclick="act(()=>downloadFile('${f.id}'))">Stáhnout</button></div>`;return}
   try{let b=await fileBlob(f);if(!pv||pv.cid!==cid||pv.i!==i)return;
-    if(/\.pdf$/i.test(f.name)&&b.type!=='application/pdf')b=new Blob([b],{type:'application/pdf'});
-    const url=URL.createObjectURL(b);
-    $('.pvbody').innerHTML=/image\//.test(b.type)||/\.(png|jpe?g|gif|webp)$/i.test(f.name)?`<img src="${url}" style="max-width:100%;max-height:100%;margin:auto">`:`<iframe src="${url}"></iframe>`}
+    b=new Blob([b],{type:'application/pdf'});   // vždy jako PDF, jiný obsah se v prohlížeči nesmí spustit
+    $('.pvbody').innerHTML=`<iframe src="${URL.createObjectURL(b)}"></iframe>`}
   catch(e){$('.pvbody').innerHTML='<div class="muted" style="margin:auto">Soubor se nepodařilo načíst.</div>'}}
 function closePreview(){pv=null;closeModal()}
 document.addEventListener('keydown',e=>{if(!pv)return;if(e.key==='Escape')closePreview();if(e.key==='ArrowRight')preview(pv.cid,pv.i+1);if(e.key==='ArrowLeft')preview(pv.cid,pv.i-1)});
