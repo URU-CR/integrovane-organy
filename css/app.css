@@ -6,8 +6,8 @@
   --primary:#24508A;--primary-dark:#163A68;--primary-tint:#E6EDF5;
   --cond:#E08A1E;--dopl:#B05E0A;--danger:#A8322A;--neutral:#8A94A3;--neutral-strong:#3A4452;
   --button-border:#B8C1CC}
-/* uživatelé integrovaných orgánů mají zelenou plochu, referenti modrou */
-body.do{--bg:#DCEBDD;--row-open:#F1F7F1}
+/* uživatelé integrovaných orgánů mají béžovou plochu, referenti modrou */
+body.do{--bg:#F2E8D5;--row-open:#FBF7EE}
 *{box-sizing:border-box}
 html{font-variant-numeric:tabular-nums}
 body{margin:0;font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;color:var(--text);background:var(--bg);line-height:1.45;font-variant-numeric:tabular-nums}
